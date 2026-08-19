@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NimaOS 11</title>
+<style>
+:root{--taskbar-bg:rgba(255,255,255,.85);--taskbar-text:#1b1b1b;--tb-hover:rgba(0,0,0,.07);--accent:#0067c0;--win-bg:#202020;--win-border:#3a3a3a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Segoe UI',Tahoma,sans-serif;overflow:hidden;user-select:none;color:#fff;background-color:#e9f1fc;background-size:cover;background-position:center}
+img{-webkit-user-drag:none}
+
+#bootScreen{position:fixed;inset:0;background:#000;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .6s}
+#bootScreen.fade{opacity:0;pointer-events:none}
+.boot-logo{width:110px;height:110px;animation:bootPulse 1.6s infinite}
+@keyframes bootPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.boot-name{font-size:22px;font-weight:600;letter-spacing:1px}
+.boot-dots{display:flex;gap:7px;margin-top:10px}
+.boot-dots i{width:7px;height:7px;border-radius:50%;background:#fff;animation:dot 1.2s infinite}
+.boot-dots i:nth-child(2){animation-delay:.15s}.boot-dots i:nth-child(3){animation-delay:.3s}.boot-dots i:nth-child(4){animation-delay:.45s}.boot-dots i:nth-child(5){animation-delay:.6s}
+@keyframes dot{0%,60%,100%{opacity:.2;transform:none}30%{opacity:1;transform:translateY(-6px)}}
+
+#oobe{position:fixed;inset:0;background:#f3f3f3;color:#1b1b1b;z-index:8600;display:none;flex-direction:column}
+#oobe.on{display:flex}
+.oobe-main{flex:1;display:flex;align-items:center;justify-content:center;padding:30px;overflow:auto}
+.oobe-box{width:580px;max-width:94%}
+.oobe-box h1{font-size:26px;font-weight:600;margin:0 0 8px}
+.oobe-box p{font-size:13px;color:#555;margin:0 0 16px}
+.oobe-list{background:#fff;border:1px solid #d0d0d0;border-radius:6px;max-height:250px;overflow:auto}
+.oobe-opt{padding:10px 14px;font-size:13px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.oobe-opt:hover{background:#f0f4fa}
+.oobe-opt.sel{background:#e5f1fb;box-shadow:inset 3px 0 0 var(--accent)}
+.oobe-foot{height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 26px}
+.oobe-btns{display:flex;gap:10px;align-items:center}
+.oobe-btn{min-width:100px;padding:8px 18px;border-radius:4px;border:1px solid #8a8a8a;background:#fff;font-size:13px;cursor:pointer}
+.oobe-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.oobe-btn:disabled{opacity:.4;cursor:not-allowed}
+.oobe-link{color:var(--accent);font-size:13px;cursor:pointer;background:none;border:none;padding:0}
+.oobe-link:hover{text-decoration:underline}
+.oobe-in{width:100%;padding:10px 12px;border:1px solid #8a8a8a;border-radius:4px;font-size:14px;outline:none;background:#fff}
+.oobe-in:focus{border-color:var(--accent)}
+.oobe-spin{width:46px;height:46px;border:4px solid #ccc;border-top-color:var(--accent);border-radius:50%;animation:rot 1s linear infinite;margin:20px auto}
+@keyframes rot{to{transform:rotate(360deg)}}
+.oobe-priv{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:10px 14px;margin-bottom:10px}
+.oobe-priv b{font-size:13px}.oobe-priv small{display:block;color:#666;font-size:11px}
+.oobe-err{color:#c00000;font-size:12px;margin-top:8px;display:none}
+
+#lockScreen{position:fixed;inset:0;z-index:8000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,30,50,.35);backdrop-filter:blur(28px) brightness(.8)}
+#lockScreen.active{display:flex;animation:fadeIn .4s}
+.lock-time{font-size:84px;font-weight:700;text-shadow:0 3px 14px rgba(0,0,0,.45)}
+.lock-date{font-size:20px;margin:-8px 0 26px;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lock-avatar{width:96px;height:96px;border-radius:50%;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.lock-user{font-size:18px;font-weight:600;margin:6px 0 10px;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+#lockInput{width:260px;padding:10px 14px;border-radius:6px;border:2px solid transparent;background:rgba(255,255,255,.92);font-size:14px;outline:none;text-align:center;color:#222}
+#lockInput:focus{border-color:var(--accent)}
+#lockBtn{margin-top:4px;padding:9px 34px;border:none;border-radius:6px;background:var(--accent);color:#fff;font-size:14px;cursor:pointer;transition:.2s}
+#lockBtn:hover{background:#005aa8;transform:translateY(-1px)}
+#lockError{color:#ffb3ad;font-size:13px;display:none}
+
+.desktop-icons{position:absolute;top:18px;left:18px;display:flex;flex-direction:column;gap:6px;z-index:5;animation:slideR .6s ease}
+@keyframes slideR{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.d-icon{width:88px;padding:9px 4px;border-radius:6px;border:1px solid transparent;text-align:center;cursor:pointer;color:#12233c;transition:.18s}
+.d-icon:hover{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.7);backdrop-filter:blur(6px)}
+.d-icon:active{transform:scale(.96)}
+.d-icon img{width:46px;height:46px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));transition:.18s}
+.d-icon:hover img{transform:scale(1.1)}
+.d-icon p{margin:5px 0 0;font-size:12px;font-weight:600;text-shadow:0 1px 2px rgba(255,255,255,.4)}
+
+.window{position:absolute;display:none;flex-direction:column;background:var(--win-bg);border:1px solid var(--win-border);border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden;min-width:320px;min-height:220px}
+.window.win-anim{animation:winOpen .22s cubic-bezier(.2,.7,.3,1)}
+.window.win-closing{animation:winClose .18s ease forwards}
+.window.maximized{top:0!important;left:0!important;width:100vw!important;height:calc(100vh - 48px)!important;border-radius:0}
+@keyframes winOpen{from{transform:scale(.93) translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes winClose{to{transform:scale(.94) translateY(14px);opacity:0}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.title-bar{height:36px;background:#2d2d2d;display:flex;align-items:center;justify-content:space-between;flex:none}
+.tb-title{display:flex;align-items:center;gap:8px;padding-left:12px;font-size:12.5px;font-weight:500}
+.tb-title img{width:16px;height:16px}
+.win-controls{display:flex;height:100%}
+.win-btn{width:46px;height:100%;border:none;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s}
+.win-btn:hover{background:rgba(255,255,255,.12)}
+.win-btn.close:hover{background:#e81123}
+.win-btn svg{width:10px;height:10px;stroke-width:1}
+.win-body{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ===== LIGHT FILE EXPLORER (like the screenshot) ===== */
+#win-files{background:#fff;color:#222;border-color:#c8c8c8}
+#win-files .title-bar{background:#f6f6f6;color:#222;border-bottom:1px solid #e5e5e5}
+#win-files .win-btn{color:#222}
+#win-files .win-btn:hover{background:rgba(0,0,0,.06)}
+#win-files .win-btn.close:hover{background:#e81123;color:#fff}
+.fm-toolbar{display:flex;align-items:center;gap:2px;padding:8px 12px;background:#fbfbfb;border-bottom:1px solid #efefef;position:relative;flex-wrap:wrap}
+.fmt-btn{display:flex;align-items:center;gap:7px;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#333;cursor:pointer;transition:.12s}
+.fmt-btn:hover{background:#eef4fb}
+.fmt-btn:active{transform:scale(.96)}
+.fmt-btn .em{font-size:15px}
+.fmt-sep{width:1px;height:22px;background:#e2e2e2;margin:0 6px}
+.fm-menu{position:absolute;top:100%;left:12px;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.15);min-width:180px;padding:5px;display:none;z-index:50}
+.fm-menu.right{left:auto;right:12px}
+.fm-mi{padding:8px 12px;font-size:12.5px;border-radius:5px;cursor:pointer;color:#333;display:flex;gap:8px;align-items:center}
+.fm-mi:hover{background:#eef4fb}
+.fm-navrow{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid #efefef}
+.fm-arrow{width:30px;height:30px;border:none;background:transparent;border-radius:50%;font-size:15px;color:#444;cursor:pointer;flex:none}
+.fm-arrow:hover{background:#f0f0f0}
+.fm-crumb{flex:1;display:flex;align-items:center;gap:5px;border:1px solid #e2e2e2;border-radius:6px;padding:7px 12px;font-size:12.5px;color:#333;background:#fff;overflow:hidden}
+.fm-crumb b{cursor:pointer;font-weight:500;white-space:nowrap}
+.fm-crumb b:hover{color:#0067c0}
+.fm-crumb .sep{color:#999}
+.fm-search{width:210px;border:1px solid #e2e2e2;border-radius:6px;padding:7px 12px;font-size:12.5px;outline:none;color:#222;background:#fff}
+.fm-search:focus{border-color:#0067c0}
+.fm-main{flex:1;display:flex;overflow:hidden;background:#fff}
+.fm-side{width:200px;border-right:1px solid #efefef;padding:8px 6px;overflow:auto;font-size:12.5px;color:#333;flex:none}
+.fm-side .grp{font-weight:600;padding:7px 8px;display:flex;gap:7px;align-items:center;color:#222}
+.fm-side .it{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:5px;cursor:pointer;color:#333}
+.fm-side .it:hover{background:#f0f6fc}
+.fm-side .it.on{background:#dceafb}
+.fm-side .it img{width:18px;height:18px}
+.fm-side .it .pin{margin-left:auto;font-size:10px;opacity:.7}
+.fm-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;padding:14px;align-content:start;background:#fff}
+.fm-grid.small{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+.fm-item{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:6px;cursor:pointer;transition:.12s;text-align:center;border:1px solid transparent}
+.fm-item:hover{background:#f0f6fc}
+.fm-item.sel{background:#dceafb;border-color:#b9d7f5}
+.fm-item .ic{font-size:44px}
+.fm-item img.ic{width:78px;height:62px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.15))}
+.fm-grid.small img.ic{width:44px;height:36px}
+.fm-grid.small .fm-item .ic{font-size:30px}
+.fm-item .nm{font-size:12px;margin-top:7px;color:#222;word-break:break-all;line-height:1.3}
+.fm-item .sz{font-size:10px;color:#888;margin-top:2px}
+.fm-item .bar{width:80%;height:5px;background:#e5e5e5;border-radius:3px;margin-top:7px;overflow:hidden}
+.fm-item .bar i{display:block;height:100%;background:#0067c0;border-radius:3px}
+.fm-empty{grid-column:1/-1;text-align:center;color:#999;margin-top:60px}
+.fm-status{padding:5px 14px;font-size:11.5px;color:#555;border-top:1px solid #efefef;background:#fbfbfb}
+.fm-preview{flex:1;display:none;overflow:auto;position:relative;background:#fff}
+.fm-preview.fitmode{overflow:hidden}
+.fm-preview .pv-tools{position:absolute;top:0;left:0;display:flex;gap:8px;padding:10px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid #eee;width:100%}
+#fmPreviewBox{width:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 16px 16px}
+.fm-preview.fitmode img,.fm-preview.fitmode video{max-width:100%;max-height:calc(100vh - 260px);object-fit:contain;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.fm-preview:not(.fitmode) #fmPreviewBox{width:max-content;min-width:100%}
+.fm-preview:not(.fitmode) img,.fm-preview:not(.fitmode) video{border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.music-card{background:#f6f6f6;border:1px solid #e2e2e2;border-radius:14px;padding:30px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;color:#222}
+.music-card .mc-ic{font-size:64px;animation:bootPulse 2s infinite}
+.music-card .mc-nm{font-size:14px;font-weight:600}
+.music-card audio{width:320px;max-width:80vw}
+.music-card .mc-hint{font-size:11px;color:#888;margin:0}
+
+#ctxMenu{position:fixed;z-index:6000;background:#fff;border:1px solid #ddd;border-radius:8px;min-width:170px;padding:5px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#scMenu{position:fixed;z-index:6000;background:#2b2b2b;border:1px solid #444;border-radius:8px;min-width:170px;padding:5px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ctx-i{padding:7px 12px;font-size:12.5px;border-radius:5px;cursor:pointer;color:#333}
+.ctx-i:hover{background:#eef4fb}
+#scMenu .ctx-i{color:#eee}
+#scMenu .ctx-i:hover{background:#3a3a3a}
+.ctx-i.red{color:#c00000}
+#scMenu .ctx-i.red{color:#ff8d85}
+.ctx-sep{height:1px;background:#e2e2e2;margin:4px 6px}
+#scMenu .ctx-sep{background:#444}
+
+.fm-bar{display:flex;gap:8px;padding:10px;background:#2a2a2a;border-bottom:1px solid #333;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:6px;border:1px solid #454545;background:#333;color:#fff;font-size:12.5px;cursor:pointer;transition:.15s}
+.btn:hover{background:#414141;transform:translateY(-1px)}
+.btn.blue{background:var(--accent);border-color:var(--accent)}
+.btn.blue:hover{background:#005aa8}
+.btn.red{background:#8c2b2b;border-color:#a33}
+.btn.on{background:#005aa8;border-color:#7fb8ff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.lt{background:#fff;border-color:#d0d0d0;color:#333}
+.btn.lt:hover{background:#f0f6fc}
+.btn.lt.on{background:#dceafb;border-color:#0067c0;color:#0067c0}
+
+.np-area{flex:1;background:#1e1e1e;color:#eee;border:none;outline:none;resize:none;padding:14px;font-family:Consolas,monospace;font-size:14px}
+
+#win-browser{width:1050px;height:680px}
+.br-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#141414;border-bottom:1px solid #2c2c2c}
+.br-btn{min-width:32px;height:32px;border-radius:6px;border:1px solid #333;background:#222;color:#ddd;cursor:pointer;font-size:14px;transition:.15s}
+.br-btn:hover{background:#333;color:#fff}
+#brUrl{flex:1;height:32px;border-radius:16px;border:1px solid #333;background:#222;color:#eee;padding:0 16px;font-size:12.5px;outline:none}
+#brUrl:focus{border-color:#4285f4}
+.br-userchip{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:14px;background:#222;border:1px solid #333;cursor:pointer}
+.br-userchip:hover{border-color:#4285f4}
+.br-userchip img{width:20px;height:20px;border-radius:50%}
+.br-userchip span{font-size:11.5px;color:#eee;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-tabsbar{display:flex;align-items:flex-end;gap:2px;background:#0b0b0b;padding:6px 8px 0;border-bottom:1px solid #2c2c2c}
+#brTabs{display:flex;gap:3px;overflow-x:auto;flex:1}
+.br-tab{display:flex;align-items:center;gap:8px;min-width:140px;max-width:200px;padding:8px 10px;border-radius:8px 8px 0 0;background:#1b1b1b;color:#999;font-size:11.5px;cursor:pointer;border:1px solid transparent;border-bottom:none}
+.br-tab.on{background:#262626;color:#fff;border-color:#333}
+.br-tab .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-tab .x{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#888}
+.br-tab .x:hover{background:#e81123;color:#fff}
+#brNewTab{width:30px;height:30px;margin-bottom:4px;border:none;border-radius:50%;background:transparent;color:#bbb;font-size:18px;cursor:pointer;transition:.15s}
+#brNewTab:hover{background:#262626;color:#fff}
+.br-view{flex:1;position:relative;background:#000}
+#brFrame{width:100%;height:100%;border:none;background:#fff;display:none}
+#brHome{position:absolute;inset:0;display:none;background:center/cover no-repeat #333;overflow:hidden}
+#brHome.on{display:block}
+.br-topright{position:absolute;top:14px;right:18px;display:flex;gap:16px;align-items:center;color:#fff;font-size:13px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.br-topright span{cursor:pointer}
+.br-topright span:hover{text-decoration:underline}
+.br-avatar{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.8);cursor:pointer}
+.br-nt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding-bottom:60px}
+.br-glogo{font-size:80px;font-weight:500;color:#fff;letter-spacing:-3px;text-shadow:0 3px 18px rgba(0,0,0,.5);font-family:'Product Sans','Segoe UI',sans-serif}
+.br-searchbar{display:flex;align-items:center;gap:10px;width:560px;max-width:88%;background:#fff;border-radius:26px;padding:12px 18px;box-shadow:0 4px 20px rgba(0,0,0,.35)}
+.br-searchbar input{flex:1;border:none;outline:none;font-size:15px;color:#222;background:transparent}
+.br-shortcuts{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;max-width:80%}
+.br-sc{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;width:86px;position:relative}
+.br-sc .c{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;border:1px solid rgba(255,255,255,.25);transition:.15s;overflow:hidden}
+.br-sc:hover .c{background:rgba(0,0,0,.75);transform:scale(1.06)}
+.br-sc p{margin:0;color:#fff;font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.sc-menu{position:absolute;top:-4px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:none;align-items:center;justify-content:center;font-size:13px;border:none;cursor:pointer}
+.br-sc:hover .sc-menu{display:flex}
+.sc-menu:hover{background:#000}
+.br-customize{position:absolute;bottom:18px;right:18px;width:42px;height:42px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:17px;cursor:pointer;backdrop-filter:blur(4px)}
+.br-customize:hover{background:rgba(0,0,0,.75)}
+#brCust{position:absolute;bottom:70px;right:16px;width:270px;background:#fff;border-radius:12px;padding:16px;color:#222;display:none;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+#brCust.on{display:block;animation:winOpen .2s}
+#brCust b{font-size:14px;display:block;margin-bottom:10px}
+.br-presets{display:flex;gap:8px;margin:10px 0}
+.br-p{width:44px;height:30px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:.15s}
+.br-p:hover{border-color:#222}
+#brCust .btnrow{display:flex;gap:8px;margin-top:8px}
+#brCust button{flex:1;padding:8px;border-radius:6px;border:1px solid #ccc;background:#f2f2f2;font-size:12px;cursor:pointer}
+#brCust button:hover{background:#e2e2e2}
+.br-status{padding:3px 12px;font-size:10.5px;color:#777;background:#0d0d0d;border-top:1px solid #222}
+
+.set-wrap{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:16px}
+.set-card{background:#2a2a2a;border:1px solid #3a3a3a;border-radius:10px;padding:16px}
+.set-card h3{margin:0 0 6px;font-size:15px}
+.set-card p{margin:0 0 12px;font-size:12px;color:#999}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;flex-wrap:wrap}
+.set-row label{font-size:13px}
+input[type=text],input[type=password],input[type=number],input[type=email]{background:#1e1e1e;border:1px solid #444;color:#eee;border-radius:6px;padding:8px 10px;font-size:13px;outline:none}
+.switch{position:relative;width:44px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.knob{position:absolute;inset:0;background:#767676;border-radius:22px;transition:.25s;cursor:pointer}
+.knob:before{content:"";position:absolute;width:14px;height:14px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.25s}
+.switch input:checked + .knob{background:var(--accent)}
+.switch input:checked + .knob:before{transform:translateX(22px)}
+.badge{display:inline-block;background:#0067c0;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-top:4px}
+.acc-hero{display:flex;gap:14px;align-items:center;background:#242424;border:1px solid #3a3a3a;border-radius:10px;padding:16px;margin-bottom:14px}
+.acc-hero img{width:64px;height:64px;border-radius:50%}
+
+.calc-wrap{flex:1;display:flex;flex-direction:column;gap:10px;padding:14px;background:#1c1c1c}
+#calcDisplay{background:#111;border:1px solid #333;border-radius:8px;color:#7fb8ff;font-size:26px;font-family:Consolas,monospace;padding:14px;text-align:right;min-height:60px;overflow:hidden}
+.calc-keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ck{border:none;border-radius:8px;background:#2e2e2e;color:#eee;font-size:17px;cursor:pointer}
+.ck:hover{background:#3c3c3c}
+.ck.op{background:#3a3a3a;color:#7fb8ff}
+.ck.eq{background:var(--accent);color:#fff}
+.ck.danger{background:#5a2424;color:#ffb3ad}
+
+.about-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(160deg,#101820,#0a0a0a);text-align:center;padding:20px}
+.about-wrap img{width:90px;height:90px;filter:drop-shadow(0 0 22px rgba(0,150,255,.5))}
+.about-wrap h2{margin:0;font-size:26px}
+.about-wrap .v{color:#7fb8ff;font-size:13px}
+.about-wrap p{color:#999;font-size:12.5px;max-width:300px}
+
+#startMenu{position:fixed;left:8px;bottom:56px;width:330px;background:rgba(250,250,250,.92);backdrop-filter:blur(30px);border:1px solid rgba(0,0,0,.1);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.35);z-index:5100;display:none;flex-direction:column;padding:16px;animation:smUp .22s cubic-bezier(.2,.7,.3,1)}
+#startMenu.open{display:flex}
+@keyframes smUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.sm-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sm-head img.av{width:40px;height:40px;border-radius:50%}
+.sm-head b{color:#222;font-size:14px}
+.sm-head small{display:block;color:#777;font-size:11px}
+.sm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sm-app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:8px;border:none;background:transparent;cursor:pointer;color:#222}
+.sm-app:hover{background:rgba(0,0,0,.08);transform:translateY(-2px)}
+.sm-app img{width:30px;height:30px;border-radius:6px}
+.sm-app p{margin:0;font-size:11px;font-weight:600}
+.sm-foot{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,0,0,.1)}
+.sm-pw{display:flex;align-items:center;gap:7px;border:none;background:transparent;border-radius:6px;padding:7px 10px;cursor:pointer;color:#333;font-size:12px;font-weight:600}
+.sm-pw:hover{background:rgba(0,0,0,.08)}
+
+.taskbar{position:fixed;left:0;right:0;bottom:0;height:48px;background:var(--taskbar-bg);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:space-between;padding:0 10px;z-index:5000;animation:tbUp .5s ease;color:var(--taskbar-text)}
+@keyframes tbUp{from{transform:translateY(100%)}to{transform:none}}
+.tb-left{display:flex;align-items:center;gap:4px;height:100%}
+#startBtn{width:44px;height:40px;border:none;background:transparent;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#startBtn:hover{background:var(--tb-hover)}
+#startBtn img{width:26px;height:26px}
+.tb-sep{width:1px;height:24px;background:rgba(0,0,0,.15);margin:0 5px}
+.tb-icon{position:relative;width:42px;height:40px;border:none;background:transparent;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.tb-icon:hover{background:var(--tb-hover)}
+.tb-icon:active{transform:scale(.94)}
+.tb-icon img{width:24px;height:24px}
+.tb-icon.open:after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:3px;width:14px;height:3px;border-radius:2px;background:rgba(0,0,0,.3)}
+.tb-icon.active:after{background:var(--accent);width:18px}
+.tb-right{display:flex;align-items:center;gap:2px;height:100%}
+.tray{font-size:13px;padding:0 5px;opacity:.85}
+#clockBtn{padding:4px 12px;border-radius:6px;text-align:right;font-size:11.5px;line-height:1.45;cursor:pointer;font-weight:600}
+#clockBtn:hover{background:var(--tb-hover)}
+
+#toasts{position:fixed;bottom:60px;right:14px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.toast{min-width:230px;max-width:320px;background:rgba(32,32,32,.95);border:1px solid #444;border-left:4px solid var(--accent);border-radius:8px;padding:11px 14px;font-size:12.5px;color:#eee;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tIn .25s ease}
+.toast.err{border-left-color:#e81123}
+.toast.ok{border-left-color:#107c10}
+.toast.out{animation:tOut .3s forwards}
+@keyframes tIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes tOut{to{opacity:0;transform:translateX(30px)}}
+
+#edOverlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:4000;display:none}
+#edModal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:560px;height:400px;max-width:94vw;background:#252525;border:1px solid #444;border-radius:10px;z-index:4001;display:none;flex-direction:column;animation:winOpen .2s}
+.ed-h{padding:10px 14px;background:#303030;border-radius:10px 10px 0 0;font-size:13px;font-weight:600;display:flex;justify-content:space-between}
+#edContent{flex:1;margin:12px;background:#1a1a1a;border:1px solid #444;border-radius:6px;color:#eee;font-family:Consolas,monospace;font-size:13px;padding:10px;resize:none;outline:none}
+.ed-f{display:flex;justify-content:flex-end;gap:8px;padding:0 12px 12px}
+.au-x{cursor:pointer;color:#888;font-size:20px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.au-x:hover{background:#2a2a2a;color:#fff}
+</style>
+</head>
+<body>
+
+<div id="bootScreen"><img class="boot-logo" data-ic="os" alt=""><div class="boot-name">NimaOS 11</div><div class="boot-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+
+<div id="oobe">
+  <div class="oobe-main"><div class="oobe-box" id="oobeContent"></div></div>
+  <div class="oobe-foot">
+    <div style="display:flex;align-items:center;gap:10px"><img data-ic="os" style="width:26px;height:26px" alt=""><span style="font-size:12px;color:#666">NimaOS 11 Setup</span></div>
+    <div class="oobe-btns" id="oobeBtns"></div>
+  </div>
+</div>
+
+<div id="lockScreen">
+  <div class="lock-time" id="lockTime">12:00</div>
+  <div class="lock-date" id="lockDate"></div>
+  <img class="lock-avatar" id="lockAvatar" alt="">
+  <div class="lock-user" id="lockName">Nima</div>
+  <input type="password" id="lockInput" placeholder="Password" autocomplete="off">
+  <button id="lockBtn">Unlock →</button>
+  <div id="lockError">Incorrect password. Try again.</div>
+</div>
+
+<div class="desktop-icons">
+  <div class="d-icon" onclick="openApp('files')"><img data-ic="pc" alt=""><p>This PC</p></div>
+  <div class="d-icon" onclick="openApp('notepad')"><img data-ic="note" alt=""><p>Notepad</p></div>
+  <div class="d-icon" onclick="openAppBrowserGate()"><img data-ic="chrome" alt=""><p>Browser</p></div>
+  <div class="d-icon" onclick="openApp('calc')"><img data-ic="calc" alt=""><p>Calculator</p></div>
+  <div class="d-icon" onclick="openApp('settings')"><img data-ic="set" alt=""><p>Settings</p></div>
+</div>
+
+<!-- FILE EXPLORER (light, Win11 style) -->
+<div class="window" id="win-files" data-app="files" style="top:6%;left:10%;width:960px;height:620px">
+  <div class="title-bar"><div class="tb-title"><img data-ic="fld" alt=""> File Explorer</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('files')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('files')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('files')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body">
+    <div class="fm-toolbar">
+      <button class="fmt-btn" onclick="fmToggle('fmNewMenu')"><span class="em">🟦</span> New <span style="font-size:9px">▾</span></button>
+      <div class="fmt-sep"></div>
+      <button class="fmt-btn" onclick="fmCut()" title="Cut"><span class="em">✂️</span></button>
+      <button class="fmt-btn" onclick="fmCopy()" title="Copy"><span class="em">📋</span></button>
+      <button class="fmt-btn" onclick="fmPaste()" title="Paste"><span class="em">📄</span></button>
+      <button class="fmt-btn" onclick="fmRenameBtn()" title="Rename"><span class="em">✏️</span></button>
+      <button class="fmt-btn" onclick="fmShare()" title="Share"><span class="em">🔗</span></button>
+      <div class="fmt-sep"></div>
+      <button class="fmt-btn" onclick="fmToggle('fmSortMenu')"><span class="em">🔃</span> Sort <span style="font-size:9px">▾</span></button>
+      <button class="fmt-btn" onclick="fmToggle('fmViewMenu')"><span class="em">🔲</span> View <span style="font-size:9px">▾</span></button>
+      <div class="fm-menu" id="fmNewMenu">
+        <div class="fm-mi" onclick="newFolder();closeFmMenus()">📁 New folder</div>
+        <div class="fm-mi" onclick="newTextFile();closeFmMenus()">📄 New text file</div>
+        <div class="fm-mi" onclick="document.getElementById('fileInput').click();closeFmMenus()">📤 Upload files</div>
+      </div>
+      <div class="fm-menu" id="fmSortMenu">
+        <div class="fm-mi" onclick="setSort('name')">🔤 Name</div>
+        <div class="fm-mi" onclick="setSort('size')">📏 Size</div>
+        <div class="fm-mi" onclick="setSort('type')">🧾 Type</div>
+      </div>
+      <div class="fm-menu" id="fmViewMenu">
+        <div class="fm-mi" onclick="setView(true)">🔲 Large icons</div>
+        <div class="fm-mi" onclick="setView(false)">▫ Small icons</div>
+      </div>
+      <input type="file" id="fileInput" multiple hidden onchange="handleUpload(this.files)">
+    </div>
+    <div class="fm-navrow">
+      <button class="fm-arrow" onclick="fmBackNav()" title="Back">←</button>
+      <button class="fm-arrow" onclick="fmFwdNav()" title="Forward">→</button>
+      <button class="fm-arrow" onclick="fmUpNav()" title="Up">↑</button>
+      <div class="fm-crumb" id="fmPath"></div>
+      <input class="fm-search" id="fmSearch" placeholder="🔍 Search" oninput="fmQuery=this.value;renderFiles()">
+    </div>
+    <div class="fm-main">
+      <aside class="fm-side">
+        <div class="grp">⭐ Quick access</div>
+        <div class="it" id="sd-desktop" onclick="fmGoVid('desktop')"><img data-ic="fldDesk" alt="">Desktop<span class="pin">📌</span></div>
+        <div class="it" id="sd-downloads" onclick="fmGoVid('downloads')"><img data-ic="fldDown" alt="">Downloads<span class="pin">📌</span></div>
+        <div class="it" id="sd-documents" onclick="fmGoVid('documents')"><img data-ic="fldDocs" alt="">Documents<span class="pin">📌</span></div>
+        <div class="it" id="sd-pictures" onclick="fmGoVid('pictures')"><img data-ic="fldPic" alt="">Pictures</div>
+        <div class="it" id="sd-music" onclick="fmGoVid('music')"><img data-ic="fldMus" alt="">Music</div>
+        <div class="it" id="sd-videos" onclick="fmGoVid('videos')"><img data-ic="fldVid" alt="">Videos</div>
+        <div class="grp" style="margin-top:10px">☁️ OneDrive</div>
+        <div class="it" id="sd-onedrive" onclick="fmGoVid('onedrive')"><img data-ic="fldCloud" alt="">OneDrive</div>
+        <div class="grp" style="margin-top:10px">💻 This PC</div>
+        <div class="it" id="sd-c" onclick="fmGoVid('C')"><img data-ic="drive" alt="">OS (C:)</div>
+        <div class="it" id="sd-d" onclick="fmGoVid('D')"><img data-ic="drive" alt="">Data (D:)</div>
+      </aside>
+      <div class="fm-grid" id="fmGrid"></div>
+      <div class="fm-preview fitmode" id="fmPreview">
+        <div class="pv-tools">
+          <button class="btn lt" onclick="renderFiles()">⬅ Back</button>
+          <button class="btn lt on" id="pvFit" onclick="pvSetFit(true)">Fit (no scroll)</button>
+          <button class="btn lt" id="pvAct" onclick="pvSetFit(false)">100%</button>
+        </div>
+        <div id="fmPreviewBox"></div>
+      </div>
+    </div>
+    <div class="fm-status" id="fmStatus">0 items</div>
+  </div>
+</div>
+
+<!-- NOTEPAD -->
+<div class="window" id="win-notepad" data-app="notepad" style="top:16%;left:30%;width:640px;height:480px">
+  <div class="title-bar"><div class="tb-title"><img data-ic="note" alt=""> Notepad</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('notepad')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('notepad')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('notepad')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body">
+    <div class="fm-bar">
+      <button class="btn blue" onclick="noteSavePC()">💾 Save to This PC</button>
+      <button class="btn" onclick="noteDownload()">⬇ Download</button>
+      <button class="btn" onclick="noteClear()">🗑 Clear</button>
+    </div>
+    <textarea class="np-area" id="noteArea" placeholder="Type your notes... (auto-saved)"></textarea>
+  </div>
+</div>
+
+<!-- BROWSER -->
+<div class="window" id="win-browser" data-app="browser" style="top:7%;left:14%">
+  <div class="title-bar"><div class="tb-title"><img data-ic="chrome" alt=""> Nima Browser</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('browser')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('browser')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('browser')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body">
+    <div class="br-bar">
+      <button class="br-btn" onclick="brBack()">←</button>
+      <button class="br-btn" onclick="brFwd()">→</button>
+      <button class="br-btn" onclick="brReload()">⟳</button>
+      <button class="br-btn" onclick="brGoHome()">🏠</button>
+      <input id="brUrl" placeholder="Search Google or type a URL" onkeydown="if(event.key==='Enter')brGo()">
+      <button class="br-btn" onclick="brGo()">Go</button>
+      <div class="br-userchip" onclick="openApp('account')" title="Manage account"><img id="brChipAv" alt=""><span id="brChipName">Guest</span></div>
+    </div>
+    <div class="br-tabsbar"><div id="brTabs"></div><button id="brNewTab" onclick="brAddTab()" title="New tab">+</button></div>
+    <div class="br-view">
+      <iframe id="brFrame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+      <div id="brHome">
+        <div class="br-topright"><span onclick="brLoad('https://www.google.com/webhp?igu=1')">Gmail</span><span onclick="brLoad('https://www.google.com/imghp?igu=1')">Images</span><img class="br-avatar" id="brAvatar" alt="" title="Account" onclick="openApp('account')"></div>
+        <div class="br-nt">
+          <div class="br-glogo">Google</div>
+          <div class="br-searchbar"><span>🔍</span><input id="brHomeSearch" placeholder="Search Google or type a URL" onkeydown="if(event.key==='Enter')brSearchHome()"><span>🎤</span></div>
+          <div class="br-shortcuts" id="brShortcuts"></div>
+        </div>
+        <button class="br-customize" onclick="brCustToggle()" title="Customize background">✏️</button>
+        <div id="brCust">
+          <b>Customize background</b>
+          <div class="br-presets" id="brPresets"></div>
+          <div class="btnrow">
+            <button onclick="document.getElementById('brWpInput').click()">📤 Upload photo</button>
+            <button onclick="brWpReset()">♻ Default</button>
+          </div>
+          <input type="file" id="brWpInput" accept="image/*" hidden onchange="brWpUpload(this)">
+        </div>
+      </div>
+    </div>
+    <div class="br-status" id="brStatus">Ready</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="window" id="win-settings" data-app="settings" style="top:8%;left:24%;width:720px;height:580px">
+  <div class="title-bar"><div class="tb-title"><img data-ic="set" alt=""> Settings</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('settings')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('settings')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('settings')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body"><div class="set-wrap">
+    <div class="set-card"><h3>👤 Your NimaOS account</h3>
+      <div class="acc-hero"><img id="accAv" alt=""><div><b id="accName"></b><div id="accEmail" style="color:#999;font-size:12px"></div><span class="badge">NimaOS account • Administrator</span></div></div>
+      <div class="set-row"><button class="btn blue" onclick="openApp('account')"> Manage my account</button><button class="btn" onclick="doLock()">Sign out</button></div>
+    </div>
+    <div class="set-card"><h3>🎨 Personalization</h3><p>Change your desktop wallpaper (saved & restored on startup).</p>
+      <div class="set-row"><button class="btn blue" onclick="document.getElementById('wpInput').click()">📁 Browse image</button><button class="btn" onclick="resetWallpaper()">♻ Reset to Bloom</button></div>
+      <input type="file" id="wpInput" accept="image/*" hidden onchange="applyCustomWallpaper(this)">
+    </div>
+    <div class="set-card"><h3>🕒 Date & Time</h3><p>Set a custom date & time — the clock really keeps ticking.</p><button class="btn blue" onclick="openApp('datetime')">Open Date & Time</button></div>
+    <div class="set-card"><h3>🔐 Security & password</h3>
+      <p id="secStatus"></p>
+      <div class="set-row"><input type="password" id="secCur" placeholder="Enter your CURRENT password to make changes" style="flex:1;min-width:200px" autocomplete="off"></div>
+      <div class="set-row">
+        <button class="btn" onclick="secRemove()">🔓 Remove startup password</button>
+        <button class="btn" onclick="secRequire()">🔒 Require password on startup</button>
+        <button class="btn blue" onclick="secChange()">🔑 Change password</button>
+      </div>
+      <p style="font-size:11px;color:#888;margin:6px 0 0">Removing or changing the password requires your current password.</p>
+    </div>
+    <div class="set-card"><h3>💽 Storage</h3><p id="storageInfo">Checking storage health…</p></div>
+    <div class="set-card"><h3>ℹ️ About</h3><button class="btn" onclick="openApp('about')">About NimaOS</button></div>
+  </div></div>
+</div>
+
+<!-- ACCOUNT -->
+<div class="window" id="win-account" data-app="account" style="top:10%;left:32%;width:520px;height:560px">
+  <div class="title-bar"><div class="tb-title"><img data-ic="user" alt=""> Account — NimaOS</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('account')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('account')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('account')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body"><div class="set-wrap">
+    <div class="acc-hero"><img id="accAvBig" alt=""><div><b id="accNameBig"></b><div id="accEmailBig" style="color:#999;font-size:12px"></div><span class="badge">NimaOS account • signed in</span></div></div>
+    <div class="set-card"><h3>Current account</h3>
+      <p>Only one account is allowed at a time. To create a new account, delete the current one first.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn blue" id="btnAddAcc" onclick="accAdd()" disabled>➕ Add account (delete current first)</button>
+        <button class="btn red" onclick="accDeleteCurrent()">🗑 Delete this account</button>
+      </div>
+    </div>
+    <div class="set-card"><h3>✏️ Edit account</h3>
+      <p id="accEditHint">Edit your profile below.</p>
+      <div class="set-row"><label>First name</label><input type="text" id="accFirst" style="flex:1"></div>
+      <div class="set-row"><label>Last name</label><input type="text" id="accLast" style="flex:1"></div>
+      <div class="set-row"><label>Email</label><input type="email" id="accEmailIn" style="flex:1"></div>
+      <div class="set-row"><label>Profile picture</label><input type="file" id="accAvatar" accept="image/*"></div>
+      <button class="btn blue" onclick="saveAccount()">💾 Save profile</button>
+    </div>
+    <div class="set-card"><h3>🔑 Change password</h3>
+      <div class="set-row"><input type="password" id="accPassCur" placeholder="Current password" style="flex:1" autocomplete="off"></div>
+      <div class="set-row"><input type="password" id="accPassNew" placeholder="New password (min 8 chars)" style="flex:1" autocomplete="off"></div>
+      <button class="btn blue" onclick="accChangePass()">🔑 Change password</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- DATETIME -->
+<div class="window" id="win-datetime" data-app="datetime" style="top:22%;left:34%;width:520px;height:330px">
+  <div class="title-bar"><div class="tb-title">🕒 Date & Time</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('datetime')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('datetime')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('datetime')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body" style="align-items:center;justify-content:center;gap:16px;padding:20px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <div><label style="font-size:11px;color:#999">Hour</label><br><input type="number" id="dtH" min="0" max="23" style="width:70px"></div>
+      <div><label style="font-size:11px;color:#999">Minute</label><br><input type="number" id="dtM" min="0" max="59" style="width:70px"></div>
+      <div><label style="font-size:11px;color:#999">Day</label><br><input type="number" id="dtD" min="1" max="31" style="width:70px"></div>
+      <div><label style="font-size:11px;color:#999">Month</label><br><input type="number" id="dtMo" min="1" max="12" style="width:70px"></div>
+      <div><label style="font-size:11px;color:#999">Year</label><br><input type="number" id="dtY" min="2000" max="2100" style="width:90px"></div>
+    </div>
+    <button class="btn blue" onclick="saveDateTime()">✅ Save & Apply</button>
+  </div>
+</div>
+
+<!-- CALC -->
+<div class="window" id="win-calc" data-app="calc" style="top:18%;left:40%;width:320px;height:460px">
+  <div class="title-bar"><div class="tb-title"><img data-ic="calc" alt=""> Calculator</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('calc')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('calc')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('calc')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body calc-wrap">
+    <div id="calcDisplay">0</div>
+    <div class="calc-keys">
+      <button class="ck danger" onclick="calcKey('C')">C</button><button class="ck danger" onclick="calcKey('B')">⌫</button><button class="ck op" onclick="calcKey('(')">(</button><button class="ck op" onclick="calcKey(')')">)</button>
+      <button class="ck" onclick="calcKey('7')">7</button><button class="ck" onclick="calcKey('8')">8</button><button class="ck" onclick="calcKey('9')">9</button><button class="ck op" onclick="calcKey('/')">÷</button>
+      <button class="ck" onclick="calcKey('4')">4</button><button class="ck" onclick="calcKey('5')">5</button><button class="ck" onclick="calcKey('6')">6</button><button class="ck op" onclick="calcKey('*')">×</button>
+      <button class="ck" onclick="calcKey('1')">1</button><button class="ck" onclick="calcKey('2')">2</button><button class="ck" onclick="calcKey('3')">3</button><button class="ck op" onclick="calcKey('-')">−</button>
+      <button class="ck" onclick="calcKey('0')">0</button><button class="ck" onclick="calcKey('.')">.</button><button class="ck eq" onclick="calcKey('=')">=</button><button class="ck op" onclick="calcKey('+')">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<div class="window" id="win-about" data-app="about" style="top:24%;left:36%;width:430px;height:430px">
+  <div class="title-bar"><div class="tb-title">ℹ️ About</div>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeApp('about')"><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" fill="none"/></svg></button>
+      <button class="win-btn" onclick="maximizeApp('about')"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="win-btn close" onclick="closeApp('about')"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none"/></svg></button>
+    </div></div>
+  <div class="win-body about-wrap">
+    <img data-ic="os" alt="">
+    <h2>NimaOS 11</h2>
+    <div class="v">Version 8.0 — "Explorer Edition"</div>
+    <p>Windows 11-style light File Explorer, fit-to-view media preview, single NimaOS account, persistent storage, Chrome-style browser & more. Crafted with ❤️ for Nima.</p>
+  </div>
+</div>
+
+<!-- START MENU -->
+<div id="startMenu">
+  <div class="sm-head"><img class="av" id="smAvatar" alt=""><div><b id="smName">Nima</b><small id="smEmail">NimaOS 11 Pro</small></div></div>
+  <div class="sm-grid">
+    <button class="sm-app" onclick="openApp('files')"><img data-ic="pc" alt=""><p>This PC</p></button>
+    <button class="sm-app" onclick="openApp('notepad')"><img data-ic="note" alt=""><p>Notepad</p></button>
+    <button class="sm-app" onclick="openAppBrowserGate()"><img data-ic="chrome" alt=""><p>Browser</p></button>
+    <button class="sm-app" onclick="openApp('calc')"><img data-ic="calc" alt=""><p>Calculator</p></button>
+    <button class="sm-app" onclick="openApp('settings')"><img data-ic="set" alt=""><p>Settings</p></button>
+    <button class="sm-app" onclick="openApp('account')"><img data-ic="user" alt=""><p>Account</p></button>
+  </div>
+  <div class="sm-foot"><button class="sm-pw" onclick="doLock()">🔒 Lock</button><button class="sm-pw" onclick="location.reload()">🔄 Restart</button></div>
+</div>
+
+<!-- TASKBAR -->
+<div class="taskbar">
+  <div class="tb-left">
+    <button id="startBtn" title="Start"><img data-ic="os" alt=""></button>
+    <div class="tb-sep"></div>
+    <button class="tb-icon" id="tb-files" onclick="tbClick('files')" title="File Explorer"><img data-ic="fld" alt=""></button>
+    <button class="tb-icon" id="tb-notepad" onclick="tbClick('notepad')" title="Notepad"><img data-ic="note" alt=""></button>
+    <button class="tb-icon" id="tb-browser" onclick="openAppBrowserGate()" title="Nima Browser"><img data-ic="chrome" alt=""></button>
+    <button class="tb-icon" id="tb-calc" onclick="tbClick('calc')" title="Calculator"><img data-ic="calc" alt=""></button>
+    <button class="tb-icon" id="tb-settings" onclick="tbClick('settings')" title="Settings"><img data-ic="set" alt=""></button>
+  </div>
+  <div class="tb-right">
+    <span class="tray">🔊</span><span class="tray">📶</span><span class="tray">🔋</span>
+    <div id="clockBtn" onclick="openApp('datetime')"><div id="tbTime">12:00</div><div id="tbDate">1/1/2026</div></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="ctxMenu">
+  <div class="ctx-i" onclick="ctxOpen()">📂 Open</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-i" onclick="ctxRename()">✏️ Rename</div>
+  <div class="ctx-i red" onclick="deleteSel()">🗑 Delete</div>
+</div>
+<div id="scMenu">
+  <div class="ctx-i" onclick="scEdit()">✏️ Edit shortcut</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-i red" onclick="scDelete()">🗑 Remove shortcut</div>
+</div>
+
+<div id="edOverlay" onclick="edClose()"></div>
+<div id="edModal">
+  <div class="ed-h"><span id="edTitle">Edit</span><span class="au-x" onclick="edClose()">✕</span></div>
+  <textarea id="edContent"></textarea>
+  <div class="ed-f"><button class="btn" onclick="edClose()">Cancel</button><button class="btn blue" onclick="edSave()">💾 Save</button></div>
+</div>
+
+<script>
+'use strict';
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(m,t){ try{ var d=document.createElement('div'); d.className='toast '+(t||''); d.textContent=m; $('toasts').appendChild(d); setTimeout(function(){ d.classList.add('out'); setTimeout(function(){ d.remove(); },300); },2800);}catch(e){} }
+var store=(function(){ var mem={},ok=true; try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); }catch(e){ ok=false; }
+  return { lsOK:function(){return ok;},
+    get:function(k){ if(ok){try{return localStorage.getItem(k);}catch(e){}} return (k in mem)?mem[k]:null; },
+    set:function(k,v){ if(ok){try{localStorage.setItem(k,v);return true;}catch(e){}} mem[k]=v; return true; },
+    del:function(k){ if(ok){try{localStorage.removeItem(k);}catch(e){}} delete mem[k]; } };
+})();
+
+/* ICONS */
+function svgURI(s){ return 'data:image/svg+xml,'+encodeURIComponent(s); }
+function folderSVG(top,bot,tab,sym){
+  return svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 78'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='"+top+"'/><stop offset='1' stop-color='"+bot+"'/></linearGradient></defs><path d='M2 14q0-7 7-7h20q3 0 5 2l7 7h46q7 0 7 7v4H2z' fill='"+tab+"'/><path d='M2 21h92v48q0 7-7 7H9q-7 0-7-7z' fill='url(#g)'/>"+(sym||'')+"</svg>");
+}
+var ICONS={
+  os: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#4cc2ff'/><stop offset='1' stop-color='#0067c0'/></linearGradient></defs><rect width='64' height='64' rx='14' fill='url(#g)'/><g fill='#fff'><rect x='13' y='13' width='18' height='18' rx='4'/><rect x='33' y='13' width='18' height='18' rx='4'/><rect x='13' y='33' width='18' height='18' rx='4'/><rect x='33' y='33' width='18' height='18' rx='4'/></g></svg>"),
+  chrome: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='#fff'/><path fill='#ea4335' d='M32 32L6 17A30 30 0 0 1 58 17Z'/><path fill='#34a853' d='M32 32L6 17A30 30 0 0 0 32 62Z'/><path fill='#fbbc05' d='M32 32L32 62A30 30 0 0 0 58 17Z'/><circle cx='32' cy='32' r='13' fill='#fff'/><circle cx='32' cy='32' r='10' fill='#4285f4'/></svg>"),
+  pc: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='5' y='9' width='54' height='36' rx='4' fill='#263238'/><rect x='9' y='13' width='46' height='28' rx='2' fill='#4fc3f7'/><path d='M9 13h46v10H9z' fill='#81d4fa'/><rect x='28' y='45' width='8' height='7' fill='#455a64'/><rect x='19' y='52' width='26' height='4' rx='2' fill='#455a64'/></svg>"),
+  note: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='12' y='5' width='40' height='54' rx='4' fill='#fff'/><rect x='12' y='5' width='40' height='11' rx='4' fill='#42a5f5'/><g stroke='#90a4ae' stroke-width='3' stroke-linecap='round'><path d='M20 26h24M20 34h24M20 42h16'/></g></svg>"),
+  set: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='#8fa3ad'><rect x='29' y='5' width='6' height='54' rx='2'/><rect x='29' y='5' width='6' height='54' rx='2' transform='rotate(45 32 32)'/><rect x='29' y='5' width='6' height='54' rx='2' transform='rotate(90 32 32)'/><rect x='29' y='5' width='6' height='54' rx='2' transform='rotate(135 32 32)'/><circle cx='32' cy='32' r='15'/></g><circle cx='32' cy='32' r='7' fill='#202020'/></svg>"),
+  calc: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='12' y='5' width='40' height='54' rx='6' fill='#37474f'/><rect x='18' y='11' width='28' height='11' rx='2' fill='#b3e5fc'/><g fill='#ffd54f'><circle cx='22' cy='31' r='3.5'/><circle cx='32' cy='31' r='3.5'/><circle cx='42' cy='31' r='3.5'/><circle cx='22' cy='41' r='3.5'/><circle cx='32' cy='41' r='3.5'/><circle cx='42' cy='41' r='3.5'/><circle cx='22' cy='51' r='3.5'/><circle cx='32' cy='51' r='3.5'/><circle cx='42' cy='51' r='3.5'/></g></svg>"),
+  user: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='u' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#4cc2ff'/><stop offset='1' stop-color='#0067c0'/></linearGradient></defs><rect width='64' height='64' rx='32' fill='url(#u)'/><circle cx='32' cy='25' r='11' fill='#fff'/><path d='M12 54a20 20 0 0 1 40 0z' fill='#fff'/></svg>"),
+  drive: svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='22' width='52' height='20' rx='4' fill='#78909c'/><rect x='6' y='22' width='52' height='8' rx='4' fill='#90a4ad'/><circle cx='50' cy='36' r='3' fill='#76ff03'/><rect x='12' y='34' width='20' height='4' rx='2' fill='#cfd8dc'/></svg>"),
+  fld: folderSVG('#ffe08a','#fbc93d','#e9a93d',''),
+  fldDesk: folderSVG('#63b3f5','#1e88e5','#1565c0',"<rect x='33' y='36' width='30' height='19' rx='2' fill='#fff'/><rect x='45' y='55' width='6' height='5' fill='#fff'/><rect x='39' y='60' width='18' height='3' rx='1.5' fill='#fff'/>"),
+  fldDocs: folderSVG('#cfd8dc','#90a4ad','#607d8b',"<rect x='34' y='33' width='28' height='34' rx='3' fill='#fff'/><g stroke='#8fa3ad' stroke-width='3' stroke-linecap='round'><path d='M40 43h16M40 50h16M40 57h10'/></g>"),
+  fldDown: folderSVG('#4db6ac','#00897b','#00695c',"<g stroke='#fff' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M48 33v18M39 44l9 9 9-9'/></g><path d='M36 61h24' stroke='#fff' stroke-width='5' stroke-linecap='round'/>"),
+  fldMus: folderSVG('#ff8a65','#d81b60','#c2185b',"<path d='M44 58a5.5 5.5 0 1 1-4-5.3V36l22-5v19a5.5 5.5 0 1 1-4-5.3V38l-14 3z' fill='#fff'/>"),
+  fldPic: folderSVG('#64b5f6','#1976d2','#0d47a1',"<circle cx='59' cy='40' r='5' fill='#fff'/><path d='M30 63l13-15 9 10 7-8 13 13z' fill='#fff'/>"),
+  fldVid: folderSVG('#ba68c8','#7b1fa2','#4a148c',"<rect x='30' y='35' width='36' height='27' rx='4' fill='#fff' opacity='.3'/><path d='M43 41l15 7.5-15 7.5z' fill='#fff'/>"),
+  fldCloud: folderSVG('#4fc3f7','#0288d1','#01579b',"<path d='M41 58a9 9 0 0 1 1-18 11 11 0 0 1 21-2 8 8 0 0 1 2 16z' fill='#fff'/>")
+};
+var BLOOM_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'><defs><linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#f5f9ff'/><stop offset='1' stop-color='#d9e7fa'/></linearGradient><linearGradient id='p' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#a6d0ff'/><stop offset='1' stop-color='#2f6fd8'/></linearGradient><filter id='f'><feGaussianBlur stdDeviation='16'/></filter></defs><rect width='1600' height='900' fill='url(#b)'/><g transform='translate(800,470)' filter='url(#f)'><g fill='url(#p)' opacity='.88'><ellipse cx='150' rx='195' ry='74'/><ellipse cx='150' rx='195' ry='74' transform='rotate(45)'/><ellipse cx='150' rx='195' ry='74' transform='rotate(90)'/><ellipse cx='150' rx='195' ry='74' transform='rotate(135)'/><ellipse cx='150' rx='195' ry='74' transform='rotate(180)'/><ellipse cx='150' rx='195' ry='74' transform='rotate(225)'/><ellipse cx='150' rx='195' ry='74' transform='rotate(270)'/><ellipse cx='150' rx='195' ry='74' transform='rotate(315)'/></g><circle r='62' fill='#fff' opacity='.95'/></g></svg>";
+var BLOOM=svgURI(BLOOM_SVG);
+function avatarSVG(l){ return svgURI("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='a' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#4cc2ff'/><stop offset='1' stop-color='#0067c0'/></linearGradient></defs><rect width='64' height='64' rx='32' fill='url(#a)'/><text x='32' y='42' font-size='30' text-anchor='middle' fill='#fff' font-family='Segoe UI,Arial' font-weight='700'>"+esc(l)+"</text></svg>"); }
+document.querySelectorAll('[data-ic]').forEach(function(el){ el.src=ICONS[el.getAttribute('data-ic')]; });
+try{ var lk=document.createElement('link'); lk.rel='icon'; lk.href=ICONS.os; document.head.appendChild(lk); }catch(e){}
+
+/* KV backup */
+var KV=(function(){ var db=null,mem={};
+  try{ if(window.indexedDB){ var rq=indexedDB.open('nimaos-kv',1);
+    rq.onupgradeneeded=function(e){ var d=e.target.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv',{keyPath:'k'}); };
+    rq.onsuccess=function(e){ db=e.target.result; }; } }catch(e){}
+  return { get:function(k,cb){ if(db){try{ var r=db.transaction('kv','readonly').objectStore('kv').get(k); r.onsuccess=function(){ cb(r.result?r.result.v:null); }; r.onerror=function(){ cb(mem[k]||null); }; return; }catch(e){}} cb(mem[k]||null); },
+    set:function(k,v,cb){ if(db){try{ var tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put({k:k,v:v}); tx.oncomplete=function(){ cb&&cb(true); }; tx.onerror=function(){ mem[k]=v; cb&&cb(false); }; return; }catch(e){}} mem[k]=v; cb&&cb(false); },
+    del:function(k,cb){ if(db){try{ var tx=db.transaction('kv','readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete=function(){ cb&&cb(); }; return; }catch(e){}} delete mem[k]; cb&&cb(); } };
+})();
+function downscale(dataURL,maxW,cb){ var img=new Image();
+  img.onload=function(){ try{ var sc=Math.min(1,maxW/img.width); if(sc===1&&dataURL.length<900000){cb(dataURL);return;}
+    var c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); cb(c.toDataURL('image/jpeg',.85)); }catch(e){ cb(dataURL); } };
+  img.onerror=function(){ cb(dataURL); }; img.src=dataURL; }
+
+/* SINGLE ACCOUNT */
+function getAccount(){ try{ return JSON.parse(store.get('nimaos_account')||'null'); }catch(e){ return null; } }
+function saveAccountData(acc){ store.set('nimaos_account',JSON.stringify(acc)); }
+function getUser(){ return getAccount(); }
+function getPass(){ var u=getUser(); return u?(u.pass||''):''; }
+function autologin(){ return store.get('nimaos_autologin')==='1'; }
+function syncUserEverywhere(){ var u=getUser(); if(!u) return;
+  var nm=(u.firstName+' '+(u.lastName||'')).trim();
+  $('smName').textContent=nm; $('smEmail').textContent=u.email; $('smAvatar').src=u.avatar||ICONS.user;
+  $('accAv').src=u.avatar||ICONS.user; $('accName').textContent=nm; $('accEmail').textContent=u.email;
+  $('accAvBig').src=u.avatar||ICONS.user; $('accNameBig').textContent=nm; $('accEmailBig').textContent=u.email;
+  $('brChipAv').src=u.avatar||ICONS.user; $('brChipName').textContent=u.firstName; $('brAvatar').src=u.avatar||ICONS.user;
+  var btn=$('btnAddAcc'); if(btn){ btn.disabled=!!u; btn.textContent=u?'➕ Add account (delete current first)':'➕ Add account'; } }
+function showLock(){ locked=true; closeStartMenu();
+  var u=getUser();
+  $('lockName').textContent=u?(u.firstName+' '+(u.lastName||'')).trim():'Nima';
+  $('lockAvatar').src=u?(u.avatar||ICONS.user):ICONS.user;
+  $('lockInput').value=''; $('lockError').style.display='none';
+  $('lockScreen').classList.add('active');
+  setTimeout(function(){ $('lockInput').value=''; $('lockInput').focus(); },60); }
+function hideLock(){ locked=false; $('lockScreen').classList.remove('active'); $('lockInput').value=''; }
+function tryUnlock(){ var u=getUser();
+  if(u && $('lockInput').value===(u.pass||'')){ hideLock(); syncUserEverywhere(); toast('Welcome back, '+u.firstName+'!','ok'); }
+  else { $('lockError').style.display='block'; $('lockInput').value=''; $('lockInput').focus(); } }
+$('lockBtn').onclick=tryUnlock;
+$('lockInput').addEventListener('keydown',function(e){ if(e.key==='Enter') tryUnlock(); });
+function doLock(){ closeStartMenu(); showLock(); }
+function secCurOK(){ var c=$('secCur').value;
+  if(c===getPass()){ $('secCur').value=''; return true; }
+  toast('Current password is wrong ❌','err'); return false; }
+function secRemove(){ if(!secCurOK())return; store.set('nimaos_autologin','1'); syncSec(); toast('Startup password REMOVED — NimaOS boots with no password ✔','ok'); }
+function secRequire(){ if(!secCurOK())return; store.set('nimaos_autologin','0'); syncSec(); toast('Password will be required on startup ✔','ok'); }
+function secChange(){ if(!secCurOK())return; var np=prompt('New password (min 8 characters):'); if(!np)return;
+  if(np.length<8){ toast('Password too short (min 8)','err'); return; }
+  var u=getUser(); if(u){ u.pass=np; saveAccountData(u); }
+  toast('Password changed ✔','ok'); }
+function syncSec(){ var u=getUser();
+  $('secStatus').textContent = u ? (autologin() ? 'Status: NO password on startup (auto sign-in). Signed in as '+u.firstName+'.' : 'Status: password REQUIRED on startup. Signed in as '+u.firstName+'.') : 'No account yet.'; }
+function accAdd(){
+  if(getUser()){ toast('Delete the current account first','err'); return; }
+  var f=prompt('First name:'); if(!f) return;
+  var l=prompt('Last name (optional):')||'';
+  var em=prompt('Email:'); if(!em) return;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ toast('Invalid email','err'); return; }
+  var pw=prompt('Password (min 8 chars):'); if(!pw||pw.length<8){ toast('Password too short','err'); return; }
+  var acc={id:'a'+Date.now(),firstName:f,lastName:l,email:em,avatar:avatarSVG(f.charAt(0).toUpperCase()),pass:pw};
+  saveAccountData(acc);
+  store.set('nimaos_oobe','1'); store.set('nimaos_autologin','0');
+  syncUserEverywhere(); syncSec();
+  toast('Account "'+f+'" created ✔','ok');
+  openApp('account'); }
+function accDeleteCurrent(){
+  var u=getUser(); if(!u){ toast('No account to delete','err'); return; }
+  if(!confirm('Delete account "'+u.firstName+'" permanently? You can create a new one afterwards.')) return;
+  if(prompt('Enter the current password to confirm deletion:')!==(u.pass||'')){ toast('Wrong password — deletion cancelled','err'); return; }
+  store.del('nimaos_account'); store.del('nimaos_autologin');
+  syncUserEverywhere(); syncSec();
+  toast('Account deleted — you can now create a new one ✔','ok'); }
+function saveAccount(){
+  var u=getUser(); if(!u){ toast('No account','err'); return; }
+  u.firstName=$('accFirst').value.trim()||u.firstName;
+  u.lastName=$('accLast').value.trim();
+  var em=$('accEmailIn').value.trim();
+  if(em){ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ toast('Invalid email','err'); return; } u.email=em; }
+  var commit=function(){ saveAccountData(u); syncUserEverywhere(); toast('Account updated ✔','ok'); };
+  var av=$('accAvatar').files[0];
+  if(av){ var r=new FileReader(); r.onload=function(ev){ downscale(ev.target.result,160,function(s){ u.avatar=s; commit(); }); }; r.readAsDataURL(av); }
+  else commit(); }
+function accChangePass(){
+  var u=getUser(); if(!u) return;
+  if($('accPassCur').value!==(u.pass||'')){ toast('Current password is wrong ❌','err'); return; }
+  var np=$('accPassNew').value; if(np.length<8){ toast('New password too short (min 8)','err'); return; }
+  u.pass=np; saveAccountData(u); $('accPassCur').value=''; $('accPassNew').value=''; toast('Password changed ✔','ok'); }
+
+function closeStartMenu(){ $('startMenu').classList.remove('open'); }
+$('startBtn').addEventListener('click',function(e){ e.stopPropagation(); $('startMenu').classList.toggle('open'); });
+document.addEventListener('click',function(e){ if(!e.target.closest('#startMenu')&&!e.target.closest('#startBtn')) closeStartMenu(); });
+
+/* WINDOW MANAGER */
+var APPS=['files','notepad','browser','settings','datetime','calc','about','account'];
+var openState={}, focusedApp=null, zTop=50, locked=false;
+function focusWin(id){ var w=$('win-'+id); if(!w)return; zTop=Math.min(zTop+1,3900); w.style.zIndex=zTop; focusedApp=id; refreshTaskbar(); }
+function openApp(id){ if(locked) return; closeStartMenu();
+  var w=$('win-'+id); if(!w) return;
+  w.style.display='flex'; openState[id]=true;
+  w.classList.remove('win-anim'); void w.offsetWidth; w.classList.add('win-anim');
+  focusWin(id);
+  if(id==='files') renderFiles();
+  if(id==='datetime') syncDT();
+  if(id==='settings'){ syncSec(); syncUserEverywhere(); }
+  if(id==='account'){ syncUserEverywhere(); var u=getUser(); if(u){ $('accFirst').value=u.firstName; $('accLast').value=u.lastName||''; $('accEmailIn').value=u.email; $('accPassCur').value=''; $('accPassNew').value=''; $('accEditHint').textContent='Editing your profile.'; } else { $('accFirst').value=''; $('accLast').value=''; $('accEmailIn').value=''; $('accEditHint').textContent='No account — use "Add account" above.'; } }
+  if(id==='browser') brOpened(); }
+function minimizeApp(id){ $('win-'+id).style.display='none'; if(focusedApp===id) focusedApp=null; refreshTaskbar(); }
+function maximizeApp(id){ $('win-'+id).classList.toggle('maximized'); }
+function closeApp(id){ var w=$('win-'+id), done=false; w.classList.add('win-closing');
+  function fin(){ if(done)return; done=true; w.style.display='none'; w.classList.remove('win-closing','win-anim'); openState[id]=false; if(focusedApp===id)focusedApp=null; refreshTaskbar(); }
+  w.addEventListener('animationend',function h(e){ if(e.animationName==='winClose'){ w.removeEventListener('animationend',h); fin(); } });
+  setTimeout(fin,300); }
+function tbClick(id){ if(locked) return; if(!openState[id]){ openApp(id); return; }
+  var w=$('win-'+id);
+  if(w.style.display!=='none' && focusedApp===id) minimizeApp(id);
+  else { w.style.display='flex'; focusWin(id); } }
+function refreshTaskbar(){ APPS.forEach(function(id){ var b=$('tb-'+id); if(!b)return;
+  b.classList.toggle('open',!!openState[id]);
+  b.classList.toggle('active', !!openState[id] && $('win-'+id).style.display!=='none' && focusedApp===id); }); }
+APPS.forEach(function(id){ var w=$('win-'+id); if(!w) return;
+  w.addEventListener('pointerdown',function(){ focusWin(id); });
+  var bar=w.querySelector('.title-bar');
+  bar.addEventListener('pointerdown',function(e){ if(e.target.closest('.win-btn')||w.classList.contains('maximized')) return;
+    var r=w.getBoundingClientRect(), ox=e.clientX-r.left, oy=e.clientY-r.top;
+    function mv(ev){ w.style.left=(ev.clientX-ox)+'px'; w.style.top=(ev.clientY-oy)+'px'; }
+    function up(){ document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up); }
+    document.addEventListener('pointermove',mv); document.addEventListener('pointerup',up); });
+  bar.addEventListener('dblclick',function(e){ if(!e.target.closest('.win-btn')) maximizeApp(id); }); });
+
+/* CLOCK */
+var clockOffset=parseInt(store.get('nimaos_offset')||'0',10)||0;
+function nowMs(){ return new Date(Date.now()+clockOffset); }
+function tick(){ try{ var n=nowMs();
+  $('tbTime').textContent=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  $('tbDate').textContent=n.toLocaleDateString('en-US');
+  $('lockTime').textContent=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  $('lockDate').textContent=n.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+}catch(e){} }
+setInterval(tick,1000); tick();
+function syncDT(){ var n=nowMs(); $('dtH').value=n.getHours(); $('dtM').value=n.getMinutes(); $('dtD').value=n.getDate(); $('dtMo').value=n.getMonth()+1; $('dtY').value=n.getFullYear(); }
+function saveDateTime(){ var t=new Date(+$('dtY').value,+$('dtMo').value-1,+$('dtD').value,+$('dtH').value,+$('dtM').value,0);
+  if(isNaN(t.getTime())){ toast('Invalid date/time','err'); return; }
+  clockOffset=t.getTime()-Date.now(); store.set('nimaos_offset',String(clockOffset));
+  tick(); toast('Date & time updated — clock is live!','ok'); closeApp('datetime'); }
+
+/* WALLPAPER */
+function setBG(u){ document.body.style.backgroundImage='url("'+u+'")'; }
+var wp0=store.get('nimaos_wp'); setBG(wp0||BLOOM);
+if(!wp0){ KV.get('nimaos_wp',function(v){ if(v) setBG(v); }); }
+function applyCustomWallpaper(i){ var f=i.files&&i.files[0]; if(!f)return; var r=new FileReader();
+  r.onload=function(e){ downscale(e.target.result,1920,function(small){ setBG(small);
+    var okLS=store.set('nimaos_wp',small); KV.set('nimaos_wp',small,function(){ toast(okLS?'Wallpaper applied & saved! ✔':'Wallpaper saved to backup ✔','ok'); }); }); };
+  r.readAsDataURL(f); i.value=''; }
+function resetWallpaper(){ setBG(BLOOM); store.del('nimaos_wp'); KV.del('nimaos_wp'); toast('Back to Windows 11 Bloom','ok'); }
+
+/* FILES STORE */
+var Files=(function(){ var db=null, mem=[], mid=1, lsOK=store.lsOK();
+  function lsLoad(){ try{ var s=localStorage.getItem('nimaos_files_ls'); if(s){ mem=JSON.parse(s)||[]; mem.forEach(function(f){ if(typeof f.id==='number'&&f.id>=mid) mid=f.id+1; }); } }catch(e){ lsOK=false; } }
+  function lsSync(){ if(!lsOK) return; try{ var arr=mem.filter(function(f){ return f.dataURL && (f.size||0)<2000000; }); localStorage.setItem('nimaos_files_ls',JSON.stringify(arr)); }catch(e){} }
+  function pushMem(rec){ rec.id=(typeof rec.id==='number')?rec.id:mid++; if(rec.id>=mid) mid=rec.id+1; mem.push(rec); lsSync(); }
+  function memAdd(rec,cb){ if(rec.data && !rec.dataURL && (rec.size||0)<2000000){ var r=new FileReader();
+      r.onload=function(){ rec.dataURL=r.result; pushMem(rec); cb&&cb(); };
+      r.onerror=function(){ pushMem(rec); cb&&cb(); }; r.readAsDataURL(rec.data); }
+    else { pushMem(rec); cb&&cb(); } }
+  try{ if(window.indexedDB){ var rq=indexedDB.open('nimaos-files',1);
+    rq.onupgradeneeded=function(e){ var d=e.target.result; if(!d.objectStoreNames.contains('files')) d.createObjectStore('files',{keyPath:'id',autoIncrement:true}); };
+    rq.onsuccess=function(e){ db=e.target.result; }; rq.onerror=function(){ db=null; lsLoad(); }; } else lsLoad(); }catch(e){ db=null; lsLoad(); }
+  return { persistent:function(){ return !!db; },
+    all:function(cb){ if(db){try{ var r=db.transaction('files','readonly').objectStore('files').getAll(); r.onsuccess=function(){ cb(r.result||[]); }; r.onerror=function(){ cb(mem.slice()); }; return; }catch(e){}} cb(mem.slice()); },
+    add:function(rec,cb){ if(db){try{ var r=db.transaction('files','readwrite').objectStore('files').add(rec); r.onsuccess=function(){ cb&&cb(); }; r.onerror=function(){ memAdd(rec,cb); }; return; }catch(e){}} memAdd(rec,cb); },
+    put:function(rec,cb){ if(db){try{ var tx=db.transaction('files','readwrite'); tx.objectStore('files').put(rec); tx.oncomplete=function(){ cb&&cb(); }; return; }catch(e){}} var i=-1; mem.forEach(function(f,x){ if(f.id===rec.id)i=x; }); if(i>-1)mem[i]=rec; else pushMem(rec); lsSync(); cb&&cb(); },
+    del:function(id,cb){ if(db){try{ var tx=db.transaction('files','readwrite'); tx.objectStore('files').delete(id); tx.oncomplete=function(){ cb&&cb(); }; return; }catch(e){}} mem=mem.filter(function(f){ return f.id!==id; }); lsSync(); cb&&cb(); } };
+})();
+function fileURL(f){ return f.data? URL.createObjectURL(f.data) : (f.dataURL||''); }
+function fileText(f,cb){ if(f.data){ var r=new FileReader(); r.onload=function(e){ cb(e.target.result); }; r.onerror=function(){cb('')}; r.readAsText(f.data); }
+  else if(f.dataURL){ try{ cb(decodeURIComponent(escape(atob(f.dataURL.split(',')[1])))); }catch(e){ cb(''); } } else cb(''); }
+
+/* VIRTUAL FS */
+var VROOT=[{vid:'desktop',name:'Desktop',ic:'fldDesk'},{vid:'documents',name:'Documents',ic:'fldDocs'},{vid:'downloads',name:'Downloads',ic:'fldDown'},{vid:'pictures',name:'Pictures',ic:'fldPic'},{vid:'music',name:'Music',ic:'fldMus'},{vid:'videos',name:'Videos',ic:'fldVid'},{vid:'onedrive',name:'OneDrive',ic:'fldCloud'}];
+var DRIVES=[{vid:'C',name:'OS (C:)',drive:true,total:256,used:171},{vid:'D',name:'Data (D:)',drive:true,total:512,used:38}];
+var VIRTUAL={ desktop:[],documents:[],downloads:[],pictures:[],music:[],videos:[],onedrive:[],D:[],
+  C:[{vid:'C-win',name:'Windows',ic:'fld'},{vid:'C-pf',name:'Program Files',ic:'fld'},{vid:'C-users',name:'Users',ic:'fld'}],
+  'C-win':[{vid:'C-sys',name:'System32',ic:'fld'}],'C-pf':[{vid:'C-nima',name:'NimaOS',ic:'fld'}],'C-users':[{vid:'C-u-nima',name:'Nima',ic:'fld'}],
+  'C-sys':[],'C-nima':[],'C-u-nima':[] };
+var VNAME={}; VROOT.concat(DRIVES).forEach(function(v){ VNAME[v.vid]=v.name; });
+Object.keys(VIRTUAL).forEach(function(k){ VIRTUAL[k].forEach(function(v){ VNAME[v.vid]=v.name; }); });
+function isVirtual(id){ return typeof id==='string'; }
+function vIcon(vid){ var v=VROOT.concat(DRIVES).find(function(x){return x.vid===vid}); return v?(v.drive?ICONS.drive:ICONS[v.ic]):ICONS.fld; }
+function seedFS(){ if(store.get('nimaos_seeded')) return; store.set('nimaos_seeded','1');
+  Files.add({name:'Welcome.txt',type:'text/plain',size:200,data:new Blob(["Welcome to NimaOS 11!\n\nThis PC now looks just like real Windows 11 File Explorer.\nMedia previews fit the window — no scrolling needed.\n\nEnjoy!\n— NimaOS Team"],{type:'text/plain'}),parentId:'documents'});
+  Files.add({name:'Bloom.svg',type:'image/svg+xml',size:1000,data:new Blob([BLOOM_SVG],{type:'image/svg+xml'}),parentId:'pictures'}); }
+
+/* FILE MANAGER */
+var fmPath=[], fmSel=new Set(), ctxTarget=null, pvFit=true, fmClip=null, fmSort='name', fmQuery='';
+var fmHist=[[]], fmHi=0;
+function currentPid(){ return fmPath.length? fmPath[fmPath.length-1] : null; }
+function nameOf(p,all){ if(isVirtual(p)) return VNAME[p]||p; var f=all.find(function(x){return x.id===p}); return f?f.name:'?'; }
+function kindOf(f){ var t=f.type||'', n=(f.name||'').toLowerCase();
+  if(f.type==='dir') return 'dir';
+  if(t.indexOf('image')===0||n.match(/\.(png|jpe?g|gif|webp|bmp|svg|ico)$/)) return 'image';
+  if(t.indexOf('video')===0||n.match(/\.(mp4|webm|mkv|mov|avi|m4v)$/)) return 'video';
+  if(t.indexOf('audio')===0||n.match(/\.(mp3|wav|ogg|flac|m4a|aac)$/)) return 'audio';
+  if(t.indexOf('text')===0||n.match(/\.(txt|md|js|css|html|json|svg|log|py|java|c|cpp)$/)) return 'text';
+  return 'other'; }
+function fmIconHTML(f){ var k=kindOf(f);
+  if(k==='dir') return '<img class="ic" src="'+ICONS.fld+'" alt="">';
+  if(k==='image') return '<img class="ic" src="'+ICONS.fldPic+'" alt="">';
+  if(k==='video') return '<img class="ic" src="'+ICONS.fldVid+'" alt="">';
+  if(k==='audio') return '<img class="ic" src="'+ICONS.fldMus+'" alt="">';
+  if(k==='text') return '<img class="ic" src="'+ICONS.fldDocs+'" alt="">';
+  return '<img class="ic" src="'+ICONS.fld+'" alt="">'; }
+function pvSetFit(on){ pvFit=on; $('fmPreview').classList.toggle('fitmode',on);
+  $('pvFit').classList.toggle('on',on); $('pvAct').classList.toggle('on',!on); }
+function fmToggle(id){ var m=$(id); var open=m.style.display==='block'; closeFmMenus(); if(!open) m.style.display='block'; }
+function closeFmMenus(){ ['fmNewMenu','fmSortMenu','fmViewMenu'].forEach(function(i){ $(i).style.display='none'; }); }
+document.addEventListener('click',function(e){ if(!e.target.closest('.fm-toolbar')) closeFmMenus(); });
+function setSort(s){ fmSort=s; closeFmMenus(); renderFiles(); toast('Sorted by '+s,'ok'); }
+function setView(l){ $('fmGrid').classList.toggle('small',!l); closeFmMenus(); }
+function fmGoVid(vid){ fmPath=[vid]; fmSel.clear(); fmPushHist(); renderFiles(); }
+function fmGoRoot(){ fmPath=[]; fmSel.clear(); fmPushHist(); renderFiles(); }
+function fmPushHist(){ fmHist=fmHist.slice(0,fmHi+1); fmHist.push(fmPath.slice()); fmHi=fmHist.length-1; }
+function fmBackNav(){ if(fmHi>0){ fmHi--; fmPath=fmHist[fmHi].slice(); renderFiles(); } }
+function fmFwdNav(){ if(fmHi<fmHist.length-1){ fmHi++; fmPath=fmHist[fmHi].slice(); renderFiles(); } }
+function fmUpNav(){ if(fmPath.length){ fmPath.pop(); fmSel.clear(); fmPushHist(); renderFiles(); } }
+function fmCopy(){ if(!fmSel.size){ toast('Nothing selected','err'); return; } fmClip={ids:Array.from(fmSel),mode:'copy'}; toast(fmSel.size+' item(s) copied','ok'); }
+function fmCut(){ if(!fmSel.size){ toast('Nothing selected','err'); return; } fmClip={ids:Array.from(fmSel),mode:'cut'}; toast(fmSel.size+' item(s) cut','ok'); }
+function fmPaste(){ if(!fmClip){ toast('Clipboard is empty','err'); return; }
+  var pid=currentPid();
+  Files.all(function(all){ var left=fmClip.ids.length;
+    fmClip.ids.forEach(function(id){ var f=all.find(function(x){return x.id===id}); if(!f){ if(--left===0)renderFiles(); return; }
+      if(fmClip.mode==='copy'){ Files.add({name:f.name+' - Copy',type:f.type,size:f.size,data:f.data,dataURL:f.dataURL,parentId:pid},function(){ if(--left===0){ renderFiles(); toast('Pasted','ok'); } }); }
+      else { f.parentId=pid; Files.put(f,function(){ if(--left===0){ fmClip=null; renderFiles(); toast('Moved','ok'); } }); } }); }); }
+function fmRenameBtn(){ if(fmSel.size!==1){ toast('Select exactly one item','err'); return; } ctxRenameWith(Array.from(fmSel)[0]); }
+function fmShare(){ toast('Sharing is not available in this demo','err'); }
+function renderFiles(){ $('fmPreview').style.display='none'; $('fmGrid').style.display='grid'; hideMenus();
+  var pid=currentPid();
+  /* sidebar highlight */
+  ['desktop','downloads','documents','pictures','music','videos','onedrive','C','D'].forEach(function(v){ var el=$('sd-'+v.toLowerCase()); if(el) el.classList.toggle('on', pid===v); });
+  Files.all(function(all){
+    var html='<b onclick="fmGoRoot()"><img src="'+ICONS.pc+'" style="width:14px;height:14px;vertical-align:-2px"> This PC</b>';
+    fmPath.forEach(function(p,i){ html+='<span class="sep">›</span><b onclick="fmJump('+i+')">'+esc(nameOf(p,all))+'</b>'; });
+    $('fmPath').innerHTML=html;
+    var g=$('fmGrid'); g.innerHTML='';
+    var q=(fmQuery||'').toLowerCase();
+    var virts=(pid===null? VROOT.concat(DRIVES) : (VIRTUAL[pid]||[])).filter(function(v){ return !q||v.name.toLowerCase().indexOf(q)>-1; });
+    virts.forEach(function(v){ var d=document.createElement('div'); d.className='fm-item';
+      if(v.drive){ var free=v.total-v.used, pct=Math.round(v.used/v.total*100);
+        d.innerHTML='<img class="ic" src="'+ICONS.drive+'" alt=""><div class="nm">'+esc(v.name)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="sz">'+free+' GB free of '+v.total+' GB</div>'; }
+      else d.innerHTML='<img class="ic" src="'+(v.drive?ICONS.drive:ICONS[v.ic])+'" alt=""><div class="nm">'+esc(v.name)+'</div>';
+      d.ondblclick=function(){ fmPath.push(v.vid); fmSel.clear(); fmPushHist(); renderFiles(); };
+      d.oncontextmenu=function(ev){ ev.preventDefault(); ctxTarget=v.vid; showCtx(ev.clientX,ev.clientY); };
+      g.appendChild(d); });
+    var list=all.filter(function(f){ return (f.parentId===null||f.parentId===undefined)? pid===null : f.parentId===pid; })
+      .filter(function(f){ return !q||f.name.toLowerCase().indexOf(q)>-1; });
+    list.sort(function(a,b){ if(fmSort==='size') return (b.size||0)-(a.size||0);
+      if(fmSort==='type') return (a.type||'').localeCompare(b.type||'');
+      return a.name.localeCompare(b.name); });
+    list.forEach(function(f){ var d=document.createElement('div'); d.className='fm-item'+(fmSel.has(f.id)?' sel':'');
+      d.innerHTML=fmIconHTML(f)+'<div class="nm">'+esc(f.name)+'</div>'+(f.type!=='dir'?'<div class="sz">'+Math.max(1,Math.round((f.size||0)/1024))+' KB</div>':'');
+      d.onclick=function(ev){ if(ev.ctrlKey||ev.metaKey){ if(fmSel.has(f.id)) fmSel.delete(f.id); else fmSel.add(f.id); } else { fmSel.clear(); fmSel.add(f.id); } renderFiles(); };
+      d.ondblclick=function(){ if(f.type==='dir'){ fmPath.push(f.id); fmSel.clear(); fmPushHist(); renderFiles(); } else fmOpen(f); };
+      d.oncontextmenu=function(ev){ ev.preventDefault(); if(!fmSel.has(f.id)){ fmSel.clear(); fmSel.add(f.id); renderFiles(); } ctxTarget=f.id; showCtx(ev.clientX,ev.clientY); };
+      g.appendChild(d); });
+    if(!virts.length && !list.length){ g.innerHTML='<div class="fm-empty">This folder is empty.</div>'; }
+    $('fmStatus').textContent=(virts.length+list.length)+' items'+(fmSel.size? '  |  '+fmSel.size+' selected':'');
+  }); }
+function fmJump(i){ fmPath=fmPath.slice(0,i+1); fmPushHist(); renderFiles(); }
+function handleUpload(fl){ var pid=currentPid(), n=0, tot=fl.length;
+  Array.prototype.forEach.call(fl,function(f){ Files.add({name:f.name,type:f.type,size:f.size,data:f,parentId:pid},function(){ if(++n===tot){ renderFiles(); toast(tot+' file(s) added & saved','ok'); } }); });
+  $('fileInput').value=''; }
+function newFolder(){ var n=prompt('Folder name:','New Folder'); if(!n)return;
+  Files.add({name:n,type:'dir',size:0,data:null,parentId:currentPid()},function(){ renderFiles(); toast('Folder created','ok'); }); }
+var edCb=null;
+function newTextFile(){ var n=prompt('File name:','New Text'); if(!n)return;
+  edOpen(n+'.txt','',function(c){ Files.add({name:n+'.txt',type:'text/plain',size:c.length,data:new Blob([c],{type:'text/plain'}),parentId:currentPid()},function(){ renderFiles(); toast('Saved '+n+'.txt','ok'); }); }); }
+function deleteSel(){ hideMenus();
+  var ids=[]; fmSel.forEach(function(id){ if(!isVirtual(id)) ids.push(id); });
+  if(!ids.length){ toast('Nothing selected','err'); return; }
+  if(!confirm('Delete '+ids.length+' item(s) permanently?')) return;
+  var left=ids.length;
+  ids.forEach(function(id){ Files.del(id,function(){ if(--left===0){ fmSel.clear(); renderFiles(); toast(ids.length+' item(s) deleted','ok'); } }); }); }
+function ctxOpen(){ hideMenus();
+  if(isVirtual(ctxTarget)){ fmPath.push(ctxTarget); fmPushHist(); renderFiles(); return; }
+  Files.all(function(all){ var f=all.find(function(x){return x.id===ctxTarget}); if(f){ if(f.type==='dir'){fmPath.push(f.id);fmPushHist();renderFiles();} else fmOpen(f); } }); }
+function ctxRename(){ hideMenus();
+  if(isVirtual(ctxTarget)){ toast('System item — cannot rename','err'); return; }
+  ctxRenameWith(ctxTarget); }
+function ctxRenameWith(id){ Files.all(function(all){ var f=all.find(function(x){return x.id===id}); if(!f)return;
+  var n=prompt('Rename to:',f.name); if(!n||n===f.name)return; f.name=n; Files.put(f,function(){ renderFiles(); toast('Renamed','ok'); }); }); }
+function showCtx(x,y){ var m=$('ctxMenu'); m.style.display='block';
+  m.style.left=Math.min(x,window.innerWidth-180)+'px'; m.style.top=Math.min(y,window.innerHeight-130)+'px'; }
+function hideMenus(){ $('ctxMenu').style.display='none'; $('scMenu').style.display='none'; }
+document.addEventListener('click',function(e){ if(!e.target.closest('#ctxMenu')&&!e.target.closest('#scMenu')) hideMenus(); });
+document.addEventListener('keydown',function(e){
+  if(e.key==='Delete' && openState['files'] && $('win-files').style.display!=='none' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) deleteSel(); });
+function fmOpen(f){ var k=kindOf(f);
+  if(k==='text'){ fileText(f,function(txt){ edOpen(f.name,txt,function(c){ f.data=new Blob([c],{type:'text/plain'}); f.size=c.length; delete f.dataURL; Files.put(f,function(){ renderFiles(); toast('Saved','ok'); }); }); }); return; }
+  $('fmGrid').style.display='none'; $('fmPreview').style.display='block';
+  var box=$('fmPreviewBox'); box.innerHTML='';
+  var url=fileURL(f);
+  if(k==='image'){ var i=document.createElement('img'); i.src=url; box.appendChild(i); }
+  else if(k==='video'){ var v=document.createElement('video'); v.src=url; v.controls=true; box.appendChild(v); }
+  else if(k==='audio'){
+    box.innerHTML='<div class="music-card"><div class="mc-ic">🎵</div><div class="mc-nm">'+esc(f.name)+'</div><audio controls id="pvAudio" src="'+url+'" preload="auto"></audio><p class="mc-hint">Now playing — if it didn\'t auto-start, press ▶</p></div>';
+    try{ var a=$('pvAudio'); a.play().catch(function(){}); }catch(e){} }
+  else box.innerHTML='<div style="color:#999;padding:40px">No preview for this file type.</div>'; }
+function edOpen(t,c,cb){ edCb=cb; $('edTitle').textContent=t; $('edContent').value=c; $('edOverlay').style.display='block'; $('edModal').style.display='flex'; }
+function edClose(){ $('edOverlay').style.display='none'; $('edModal').style.display='none'; edCb=null; }
+function edSave(){ if(edCb) edCb($('edContent').value); edClose(); }
+
+/* NOTEPAD */
+$('noteArea').value=store.get('nimaos_notes')||'';
+$('noteArea').addEventListener('input',function(){ store.set('nimaos_notes',$('noteArea').value); });
+function noteClear(){ $('noteArea').value=''; store.set('nimaos_notes',''); toast('Notepad cleared','ok'); }
+function noteDownload(){ var b=new Blob([$('noteArea').value],{type:'text/plain'}); var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='Note.txt'; a.click(); toast('Downloaded Note.txt','ok'); }
+function noteSavePC(){ var b=new Blob([$('noteArea').value],{type:'text/plain'}); Files.add({name:'Note.txt',type:'text/plain',size:b.size,data:b,parentId:'documents'},function(){ toast('Saved to Documents','ok'); }); }
+
+/* CALC */
+var calcExpr='';
+function calcKey(k){ if(calcExpr==='Error') calcExpr='';
+  if(k==='C') calcExpr=''; else if(k==='B') calcExpr=calcExpr.slice(0,-1);
+  else if(k==='='){ try{ var s=calcExpr.replace(/[^0-9+\-*/().]/g,''); calcExpr=String(Function('return ('+(s||'0')+')')()); }catch(e){ calcExpr='Error'; } }
+  else calcExpr+=k;
+  $('calcDisplay').textContent=calcExpr||'0'; }
+
+/* BROWSER */
+var DEFAULT_BR_WP='linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.35)), url("https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=80") center/cover no-repeat';
+var BR_PRESETS=[{n:'Gold Car',css:DEFAULT_BR_WP},{n:'Bloom',css:'url("'+BLOOM+'") center/cover no-repeat'},{n:'Sunset',css:'linear-gradient(160deg,#ff9a5a,#ff5e8a 45%,#2b2f77)'},{n:'Ocean',css:'linear-gradient(160deg,#00c6fb,#005bea)'},{n:'Dark',css:'linear-gradient(160deg,#232526,#414345)'}];
+var brTabs=[], brActive=null;
+function openAppBrowserGate(){ if(!getUser()){ startOOBE(); return; } openApp('browser'); }
+function brOpened(){ var u=getUser(); if(!u) return;
+  brApplyBG(); brRenderShortcuts(); brRenderPresets();
+  if(!brTabs.length) brAddTab(); else brShowTab(); }
+function brApplyBG(){ $('brHome').style.background=store.get('nimaos_brwp')||DEFAULT_BR_WP; }
+function brCustToggle(){ $('brCust').classList.toggle('on'); }
+function brRenderPresets(){ var c=$('brPresets'); c.innerHTML='';
+  BR_PRESETS.forEach(function(p,i){ var d=document.createElement('div'); d.className='br-p'; d.title=p.n;
+    d.style.background=(p.css.indexOf('linear-gradient')===0)?p.css:(i===0?'#c9a227':'#4285f4');
+    d.onclick=function(){ store.set('nimaos_brwp',p.css); KV.set('nimaos_brwp',p.css); brApplyBG(); };
+    c.appendChild(d); }); }
+function brWpUpload(i){ var f=i.files&&i.files[0]; if(!f)return; var r=new FileReader();
+  r.onload=function(e){ downscale(e.target.result,1600,function(small){
+    var css='linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.35)), url("'+small+'") center/cover no-repeat';
+    store.set('nimaos_brwp',css); KV.set('nimaos_brwp',css); brApplyBG(); toast('Browser background saved ✔','ok'); }); };
+  r.readAsDataURL(f); i.value=''; }
+function brWpReset(){ store.del('nimaos_brwp'); KV.del('nimaos_brwp'); brApplyBG(); }
+function getShortcuts(){ try{ var s=JSON.parse(store.get('nimaos_sc')||'null'); if(s) return s; }catch(e){}
+  return [{n:'Google Drive',u:'https://drive.google.com',c:'#1eb980'},{n:'YouTube',u:'https://www.youtube.com',c:'#ff0000'},{n:'ChatGPT',u:'https://chatgpt.com',c:'#10a37f'},{n:'Nima Config',u:'settings://',c:'#7c4dff'}]; }
+var scIdx=-1;
+function brRenderShortcuts(){ var c=$('brShortcuts'); c.innerHTML='';
+  getShortcuts().forEach(function(s,i){ var d=document.createElement('div'); d.className='br-sc';
+    d.innerHTML='<button class="sc-menu" title="Options">⋮</button><div class="c" style="background:'+esc(s.c)+'">'+esc(s.n.charAt(0).toUpperCase())+'</div><p>'+esc(s.n)+'</p>';
+    d.querySelector('.c').onclick=function(){ if(s.u==='settings://') openApp('settings'); else brLoad(s.u); };
+    d.querySelector('p').onclick=function(){ if(s.u==='settings://') openApp('settings'); else brLoad(s.u); };
+    d.querySelector('.sc-menu').onclick=function(ev){ ev.stopPropagation(); scIdx=i; var m=$('scMenu'); m.style.display='block';
+      m.style.left=Math.min(ev.clientX,window.innerWidth-180)+'px'; m.style.top=Math.min(ev.clientY,window.innerHeight-100)+'px'; };
+    c.appendChild(d); });
+  var add=document.createElement('div'); add.className='br-sc';
+  add.innerHTML='<div class="c" style="background:rgba(0,0,0,.55)">+</div><p>Add shortcut</p>';
+  add.onclick=function(){ var n=prompt('Shortcut name:'); if(!n)return; var u=prompt('URL (https://...):'); if(!u)return;
+    var list=getShortcuts(); list.push({n:n,u:u,c:'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0')});
+    store.set('nimaos_sc',JSON.stringify(list)); brRenderShortcuts(); };
+  c.appendChild(add); }
+function scEdit(){ hideMenus(); var list=getShortcuts(); var s=list[scIdx]; if(!s)return;
+  var n=prompt('Shortcut name:',s.n); if(n===null)return;
+  var u=prompt('Shortcut URL:',s.u); if(u===null)return;
+  if(n) s.n=n; if(u) s.u=u;
+  store.set('nimaos_sc',JSON.stringify(list)); brRenderShortcuts(); toast('Shortcut updated ✔','ok'); }
+function scDelete(){ hideMenus(); var list=getShortcuts(); var s=list[scIdx]; if(!s)return;
+  list.splice(scIdx,1); store.set('nimaos_sc',JSON.stringify(list)); brRenderShortcuts(); toast('Shortcut removed','ok'); }
+function brSearchHome(){ var v=$('brHomeSearch').value.trim(); if(!v)return;
+  var u=(v.indexOf('.')>-1&&v.indexOf(' ')===-1&&!/^https?:/.test(v))?'https://'+v:(/^https?:/.test(v)?v:'https://www.google.com/search?igu=1&q='+encodeURIComponent(v));
+  brLoad(u); }
+function brAddTab(){ var id='t'+Date.now()+Math.random().toString(16).slice(2);
+  brTabs.push({id:id,title:'New Tab',url:'home://',hist:['home://'],hi:0}); brActive=id; brRenderTabs(); brShowTab(); }
+function brCloseTab(id,e){ if(e)e.stopPropagation();
+  brTabs=brTabs.filter(function(t){return t.id!==id});
+  if(!brTabs.length){ brAddTab(); return; }
+  if(brActive===id) brActive=brTabs[brTabs.length-1].id;
+  brRenderTabs(); brShowTab(); }
+function brRenderTabs(){ var c=$('brTabs'); c.innerHTML='';
+  brTabs.forEach(function(t){ var d=document.createElement('div'); d.className='br-tab'+(t.id===brActive?' on':'');
+    d.innerHTML='<span class="t">'+esc(t.title)+'</span><span class="x">✕</span>';
+    d.querySelector('.x').onclick=function(e){ brCloseTab(t.id,e); };
+    d.onclick=function(){ brActive=t.id; brRenderTabs(); brShowTab(); };
+    c.appendChild(d); }); }
+function brShowTab(){ var t=brTabs.find(function(x){return x.id===brActive}); if(!t)return;
+  if(t.url==='home://'){ $('brFrame').style.display='none'; $('brFrame').src=''; $('brHome').classList.add('on'); $('brUrl').value=''; $('brStatus').textContent='New Tab'; }
+  else { $('brHome').classList.remove('on'); $('brFrame').style.display='block'; $('brFrame').src=t.url; $('brUrl').value=t.url; } }
+function brGo(){ var v=$('brUrl').value.trim(); if(!v)return;
+  var u=/^https?:\/\//.test(v)?v:((v.indexOf('.')>-1&&v.indexOf(' ')===-1)?'https://'+v:'https://www.google.com/search?igu=1&q='+encodeURIComponent(v));
+  brLoad(u); }
+function brLoad(u){ var t=brTabs.find(function(x){return x.id===brActive}); if(!t)return;
+  t.hist=t.hist.slice(0,t.hi+1); t.hist.push(u); t.hi=t.hist.length-1; t.url=u;
+  t.title=u.replace(/^https?:\/\//,'').split('/')[0]||'Tab';
+  $('brStatus').textContent='Loading: '+u;
+  brRenderTabs(); brShowTab();
+  $('brFrame').onload=function(){ $('brStatus').textContent='Done: '+u; }; }
+function brBack(){ var t=brTabs.find(function(x){return x.id===brActive}); if(t&&t.hi>0){ t.hi--; t.url=t.hist[t.hi]; t.title=t.url==='home://'?'New Tab':t.url.replace(/^https?:\/\//,'').split('/')[0]; brRenderTabs(); brShowTab(); } }
+function brFwd(){ var t=brTabs.find(function(x){return x.id===brActive}); if(t&&t.hi<t.hist.length-1){ t.hi++; t.url=t.hist[t.hi]; brRenderTabs(); brShowTab(); } }
+function brReload(){ if($('brFrame').src) $('brFrame').src=$('brFrame').src; }
+function brGoHome(){ var t=brTabs.find(function(x){return x.id===brActive}); if(t)t.url='home://'; brShowTab(); }
+
+/* OOBE */
+var REGIONS=['United States','Iran','United Kingdom','Germany','France','Canada','Australia','Japan','Turkey','United Arab Emirates'];
+var KBL=['US','United Kingdom','Persian (Iran)'];
+var NETS=['NimaNet_5G','HomeSweetHome','CoffeeShop_Free','AndroidAP_442'];
+var oobe={step:'region',region:REGIONS[0],kb:KBL[0],net:null,email:'',pass:'',first:'',last:''};
+function startOOBE(){ oobe.step='region'; $('oobe').classList.add('on'); oobeRender(); }
+function oobeListHTML(arr,selKey){ return '<div class="oobe-list">'+arr.map(function(x){ return '<div class="oobe-opt'+(oobe[selKey]===x?' sel':'')+'" onclick="oobePick(\''+selKey+'\',\''+x.replace(/'/g,'')+'\')">'+(selKey==='net'?'📶 ':'')+esc(x)+'</div>'; }).join('')+'</div>'; }
+function oobePick(key,val){ oobe[key]=val; if(key==='net') $('oobeNextBtn').disabled=false; oobeRender(); }
+function oobeBtns(html){ $('oobeBtns').innerHTML=html; }
+function oobeErr(m){ var e=$('oobeErr'); if(e){ e.textContent=m; e.style.display='block'; } }
+function oobeRender(){ var c=$('oobeContent'); var s=oobe.step;
+  if(s==='region'){ c.innerHTML='<h1>Let\'s start with your region</h1><p>Select your country or region to continue.</p>'+oobeListHTML(REGIONS,'region');
+    oobeBtns('<button class="oobe-btn primary" onclick="oobeGo(\'keyboard\')">Next</button>'); }
+  else if(s==='keyboard'){ c.innerHTML='<h1>Is this the right keyboard layout or input method?</h1><p>If not, you can change it later in Settings.</p>'+oobeListHTML(KBL,'kb');
+    oobeBtns('<button class="oobe-btn primary" onclick="oobeGo(\'keyboard2\')">Yes</button>'); }
+  else if(s==='keyboard2'){ c.innerHTML='<h1>Do you want to add a second keyboard layout?</h1><p>You can skip this and add one later.</p>';
+    oobeBtns('<button class="oobe-btn" onclick="oobeGo(\'network\')">Skip</button><button class="oobe-btn primary" onclick="oobeGo(\'network\')">Yes</button>'); }
+  else if(s==='network'){ c.innerHTML='<h1>Let\'s connect you to a network</h1><p>Choose a Wi-Fi network to continue.</p>'+oobeListHTML(NETS,'net');
+    oobeBtns('<button class="oobe-link" onclick="oobe.net=\'none\';oobeGo(\'ms-signin\')">I don\'t have internet</button><button class="oobe-btn primary" id="oobeNextBtn" '+(oobe.net?'':'disabled')+' onclick="oobeGo(\'ms-signin\')">Next</button>'); }
+  else if(s==='ms-signin'){ c.innerHTML='<h1>Create your NimaOS account</h1><p>Only one account is allowed. Enter your email to begin.</p><input class="oobe-in" id="oobeEmail" type="email" placeholder="Email address" value="'+esc(oobe.email)+'"><div class="oobe-err" id="oobeErr"></div>';
+    oobeBtns('<button class="oobe-btn primary" onclick="oobeSignin()">Next</button>'); }
+  else if(s==='ms-pass'){ c.innerHTML='<h1>Create a password</h1><p>Use at least 8 characters.</p><input class="oobe-in" id="oobePass" type="password" placeholder="Create password" autocomplete="off"><div class="oobe-err" id="oobeErr"></div>';
+    oobeBtns('<button class="oobe-btn primary" onclick="oobePassNext()">Next</button>'); }
+  else if(s==='ms-name'){ c.innerHTML='<h1>What\'s your name?</h1><p>Let us know what to call you.</p><input class="oobe-in" id="oobeFirst" placeholder="First name" style="margin-bottom:10px"><input class="oobe-in" id="oobeLast" placeholder="Last name (optional)"><div class="oobe-err" id="oobeErr"></div>';
+    oobeBtns('<button class="oobe-btn primary" onclick="oobeNameNext()">Next</button>'); }
+  else if(s==='hi'){ c.innerHTML='<h1 style="text-align:center">Hi '+esc(oobe.first)+'</h1><div class="oobe-spin"></div>'; oobeBtns('');
+    setTimeout(function(){ if(oobe.step==='hi') oobeGo('privacy'); },1400); }
+  else if(s==='privacy'){ c.innerHTML='<h1>Choose privacy settings for your device</h1><p>You can review these later in Settings.</p>'+
+    '<div class="oobe-priv"><div><b>Location</b><small>Allow apps to use your location</small></div><span class="switch"><input type="checkbox" checked id="pv1"><span class="knob"></span></span></div>'+
+    '<div class="oobe-priv"><div><b>Diagnostic data</b><small>Send optional diagnostic data</small></div><span class="switch"><input type="checkbox" checked id="pv2"><span class="knob"></span></span></div>'+
+    '<div class="oobe-priv"><div><b>Personalized ads</b><small>Let NimaOS show personalized ads</small></div><span class="switch"><input type="checkbox" id="pv3"><span class="knob"></span></span></div>';
+    oobeBtns('<button class="oobe-btn primary" onclick="oobeGo(\'setup\')">Accept</button>'); }
+  else if(s==='setup'){ c.innerHTML='<h1 style="text-align:center">Setting up your device</h1><p style="text-align:center">This might take several minutes.<br><b>Don\'t turn off your PC.</b></p><div class="oobe-spin"></div><p style="text-align:center;color:#888;font-size:12px" id="setupMsg">Preparing your files…</p>'; oobeBtns('');
+    var msgs=['Preparing your files…','Installing your apps…','Applying your settings…','Almost there…']; var i=0;
+    var iv=setInterval(function(){ i++; var m=$('setupMsg'); if(m&&i<msgs.length) m.textContent=msgs[i]; },900);
+    setTimeout(function(){ clearInterval(iv); oobeFinish(); },3800); } }
+function oobeGo(s){ oobe.step=s; oobeRender(); }
+function oobeSignin(){ var e=$('oobeEmail').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ oobeErr('Please enter a valid email address.'); return; }
+  oobe.email=e; oobeGo('ms-pass'); }
+function oobePassNext(){ var p=$('oobePass').value;
+  if(p.length<8){ oobeErr('Passwords need at least 8 characters.'); return; }
+  oobe.pass=p; oobeGo('ms-name'); }
+function oobeNameNext(){ var f=$('oobeFirst').value.trim(), l=$('oobeLast').value.trim();
+  if(!f){ oobeErr('First name is required.'); return; }
+  oobe.first=f; oobe.last=l;
+  var acc={id:'a'+Date.now(),firstName:f,lastName:l,email:oobe.email,avatar:avatarSVG(f.charAt(0).toUpperCase()),pass:oobe.pass};
+  saveAccountData(acc);
+  oobeGo('hi'); }
+function oobeFinish(){ store.set('nimaos_oobe','1'); store.set('nimaos_autologin','0');
+  $('oobe').classList.remove('on');
+  syncUserEverywhere(); syncSec();
+  toast('Welcome to NimaOS 11, '+oobe.first+'! 🎉','ok'); }
+
+/* BOOT */
+setTimeout(function(){
+  $('bootScreen').classList.add('fade');
+  setTimeout(function(){
+    $('bootScreen').style.display='none';
+    if(!store.get('nimaos_oobe') || !getUser()){ startOOBE(); }
+    else {
+      var u=getUser();
+      if(u && !autologin() && (u.pass||'')) showLock();
+      syncUserEverywhere(); syncSec();
+    }
+    setTimeout(function(){
+      seedFS();
+      var info='';
+      if(Files.persistent()) info='✅ IndexedDB active — files & wallpapers persist fully.';
+      else if(store.lsOK()) info='⚠️ IndexedDB unavailable — using localStorage mirror (files < 2MB persist).';
+      else info='❌ Storage blocked by this environment — session-only mode.';
+      $('storageInfo').textContent=info;
+      if(!Files.persistent() && !store.lsOK()) toast('⚠ Storage blocked here — changes won\'t survive refresh','err');
+    },400);
+  },650);
+},1700);
+</script>
+</body>
+</html>
